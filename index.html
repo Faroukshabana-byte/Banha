@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1797682442'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1797696951'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -427,6 +427,15 @@ function render(){
 }
 
 /* ================= SUMMARY ================= */
+function moneyNow(){
+  const S=DB.settings||{},B=S.bank||null;
+  const cl=DB.closings.slice().sort(byDate),last=cl[cl.length-1];
+  let safe=null;if(last){const after=DB.expenses.filter(e=>e.pay==='كاش'&&e.date>last.date);safe={base:num(last.safe),date:last.date,out:after.reduce((a,e)=>a+num(e.amount),0)};safe.now=safe.base-safe.out}
+  let bank=null;if(B&&B.date){const pend=new Set(B.pending||[]);const out=DB.expenses.filter(e=>e.pay!=='كاش'&&(e.date>B.date||pend.has(e.id)));const outSum=out.reduce((a,e)=>a+num(e.amount),0);
+    const vis=DB.closings.filter(c=>c.date>=(B.visaFrom||'9999')),visa=vis.reduce((a,c)=>a+num(c.visa),0)*0.98;
+    bank={base:num(B.amount),date:B.date,out:outSum,n:out.length,now:num(B.amount)-outSum,visa,visaDays:vis.map(c=>dd(c.date)).join('، ')}}
+  return {safe,bank};
+}
 function viewSummary(){
   const c=calc(MONTH);
   const catRows=Object.entries(c.byCat).sort((a,b)=>b[1]-a[1]);
@@ -439,6 +448,10 @@ function viewSummary(){
   const prows=P.map(p=>{const t=partnerTaken(MONTH,p);return `<tr><td>${esc(p)}</td><td class="n">${fmt(share)}</td><td class="n">${fmt(t)}</td><td class="n ${share-t>=0?'pos':'neg'}">${fmt(share-t)}</td></tr>`}).join('');
   return `<div class="toolbar noprint">${monthPicker()}<button class="btn sec" type="button" onclick="window.print()">طباعة</button></div>
   ${TAMPER?'<div class="check bad">تنبيه: البيانات المتخزنة اتعدلت من برّه البرنامج. راجعها، أو رجّع آخر نسخة احتياطية سليمة. أول ما تحفظ أي حاجة، البرنامج هيعتمد النسخة الحالية.</div>':''}${backupWarn}
+  ${(()=>{const m=moneyNow();return `<div class="kpis">
+    <div class="kpi main"><div class="l">🏦 الحساب البنكي دلوقتي</div><div class="v">${m.bank?fmt(m.bank.now):'—'}</div><div class="s">${m.bank?`آخر كشف ${dd(m.bank.date)}: ${fmt(m.bank.base)} − ${m.bank.n} مصروف بنك بعده ${fmt(m.bank.out)}${m.bank.visa>0?`<br>+ فيزا جاية في الطريق ≈ ${fmt(m.bank.visa)} (${m.bank.visaDays}) ← يبقى ≈ <b>${fmt(m.bank.now+m.bank.visa)}</b>`:''}`:'حط رصيد آخر كشف من الإعدادات'}</div></div>
+    <div class="kpi main"><div class="l">💵 الخزنة دلوقتي</div><div class="v">${m.safe?fmt(m.safe.now):'—'}</div><div class="s">${m.safe?`آخر يومية ${dd(m.safe.date)}: ${fmt(m.safe.base)}${m.safe.out?` − مصاريف كاش بعدها ${fmt(m.safe.out)}`:''}<br>كاش النهارده بيتضاف مع اليومية`:''}</div></div>
+  </div>`})()}
   <div class="kpis">
     <div class="kpi"><div class="l">إجمالي الدخل</div><div class="v">${fmt(c.income)}</div><div class="s">مبيعات ${fmt(c.sales)} + دخل تاني ${fmt(c.extra)}</div></div>
     <div class="kpi"><div class="l">المصروفات (من غير الشركاء)</div><div class="v">${fmt(c.opExp)}</div><div class="s">${c.ex.length} مصروف متسجل</div></div>
@@ -815,7 +828,9 @@ function viewSettings(){
     </div>
    <button class="btn" type="button" id="nu_save">ضيف المستخدم</button>
    <p class="note">أي مستخدم جديد بيبقى <b>مشاهدة بس</b>: يدخل بالاسم وكلمة السر ويشوف <b>كل الصفحات</b> (ولو حبيت تخبّي عنه صفحة، شيل علامتها من «يشوف إيه»)، ومايقدرش يضيف أو يعدّل أو يمسح أو ينزّل أي حاجة. الأدمن واحد بس، وهو إنت.</p></div>
-  `:''}${admin?`<div class="card"><h2>المصاريف الثابتة</h2><div class="grid3">
+  `:''}${admin?`<div class="card"><h2>رصيد البنك (من آخر كشف)</h2><p class="note">لما يجيلك كشف جديد اكتب الرصيد اللي في آخره وتاريخه، والبرنامج يطرح أي مصروف بنك بعده. «فيزا لسه منزلتش من يوم» = أول يوم فيزا مش ظاهر في الكشف.</p>
+   <div class="grid3"><div class="field"><label for="b_date">تاريخ آخر كشف</label><input id="b_date" type="date" value="${esc((DB.settings.bank||{}).date||'')}"></div><div class="field"><label for="b_amt">الرصيد في آخره</label><input id="b_amt" inputmode="decimal" value="${esc((DB.settings.bank||{}).amount||'')}"></div><div class="field"><label for="b_vf">فيزا لسه منزلتش من يوم</label><input id="b_vf" type="date" value="${esc((DB.settings.bank||{}).visaFrom||'')}"></div></div>
+   <button class="btn" type="button" id="b_save">احفظ</button></div>`:''}${admin?`<div class="card"><h2>المصاريف الثابتة</h2><div class="grid3">
     <div class="field"><label for="s_rent">إيجار المخبز في الشهر</label><input id="s_rent" inputmode="decimal" value="${esc(S.rentMonthly)}"></div>
     <div class="field"><label for="s_house">سكن العمال في الشهر</label><input id="s_house" inputmode="decimal" value="${esc(S.housingMonthly)}"></div></div>
     <div class="field"><label for="s_note">ملحوظة الإيجار</label><input id="s_note" value="${esc(S.rentNote||'')}"></div>
@@ -857,6 +872,7 @@ function bindLocal(){
 }
 function bindFixed(){
   const S=DB.settings;
+  const bs=$('#b_save');if(bs)bs.onclick=()=>{S.bank=Object.assign({},S.bank||{},{date:$('#b_date').value,amount:num($('#b_amt').value),visaFrom:$('#b_vf').value,pending:[]});logAct('حدّث رصيد البنك');save();toast('اتحفظ ✓');render()};
   $('#s_addsal').onclick=()=>{S.salaries.push({name:'',salary:0});save();render()};
   $('#s_save').onclick=()=>{S.rentMonthly=num($('#s_rent').value);S.housingMonthly=num($('#s_house').value);S.rentNote=$('#s_note').value;
     document.querySelectorAll('[data-sn]').forEach(i=>S.salaries[+i.dataset.sn].name=i.value.trim());document.querySelectorAll('[data-ss]').forEach(i=>S.salaries[+i.dataset.ss].salary=num(i.value));
