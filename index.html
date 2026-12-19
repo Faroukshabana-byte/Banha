@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1797698807'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1797700113'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -479,6 +479,7 @@ function viewSummary(){
     <li><b>الإيجار والسكن</b> (${f0(c.rent)} + ${f0(c.housing)}) مش في ربح الشغل — متخصمين في خانة «بعد الإيجار وسكن العمال».</li>
     <li><b>مسحوبات الشركاء</b> (${f0(c.partners)}) مش مصروف — دي نصيب من الربح.</li>
     <li>أي يوم يومية لسه متسجلتش، مبيعاته مش داخلة لسه.</li>
+    ${num((S.carry||{})[MONTH])?`<li><b>المترحّل من الشهر اللي فات (${fmt((S.carry||{})[MONTH])})</b> مش داخل في ربح الشغل، لأنه فلوس نوفمبر مش ديسمبر — بس هو موجود فعلاً في الفلوس (البنك والخزنة)، ومحجوز لحصالة الإيجار مع قسط الشهر ده (${f0(c.rent)}) — يعني المفروض محجوز للإيجار دلوقتي <b>${fmt(num((S.carry||{})[MONTH])+num(c.rent))}</b>.</li>`:''}
     </ul></div>`})()}
   ${c.proj?`<div class="card"><h2>المتوقع لآخر ${monthName(MONTH)}</h2>
    <table><tbody>
