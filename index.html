@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1797700971'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1797701801'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -456,10 +456,16 @@ function viewSummary(){
     <div class="kpi"><div class="l">إجمالي الدخل</div><div class="v">${fmt(c.income)}</div><div class="s">مبيعات ${fmt(c.sales)} + دخل تاني ${fmt(c.extra)}</div></div>
     <div class="kpi"><div class="l">المصروفات (من غير الشركاء)</div><div class="v">${fmt(c.opExp)}</div><div class="s">${c.ex.length} مصروف متسجل</div></div>
     <div class="kpi main"><div class="l">ربح الشغل</div><div class="v">${fmt(c.profit)}</div><div class="s">الدخل − المصروفات</div></div>
-    <div class="kpi"><div class="l">بعد الإيجار وسكن العمال</div><div class="v ${c.afterFixed>=0?'pos':'neg'}">${fmt(c.afterFixed)}</div><div class="s">إيجار ${f0(c.rent)} + سكن ${f0(c.housing)} شهرياً</div></div>
-    <div class="kpi"><div class="l">مسحوبات الشركاء</div><div class="v">${fmt(c.partners)}</div><div class="s">مش مصروف تشغيل</div></div>
-    <div class="kpi"><div class="l">متوسط المبيعات في اليوم</div><div class="v">${f0(c.avg)}</div><div class="s">${c.days} يوم متسجل من ${c.dim}</div></div>
   </div>
+  ${(()=>{const S=DB.settings||{},L=(S.salaries||[]);const adv=DB.expenses.filter(e=>monthOf(e.date)===MONTH&&e.cat==='سلف رواتب');
+    const dimM=new Date(+MONTH.slice(0,4),+MONTH.slice(5,7),0).getDate();const by=L.map(w=>{const mine=adv.filter(e=>normAr(e.desc||'').includes(normAr(w.name)));let s=num(w.salary),note='';if(w.start&&monthOf(w.start)===MONTH){const d=dimM-(+w.start.slice(8,10))+1;s=Math.round(num(w.salary)/dimM*d*100)/100;note=' (من '+dd(w.start)+' — '+d+' يوم)'}else if(w.start&&w.start.slice(0,7)>MONTH){s=0;note=' (لسه مبدأش)'}return {n:w.name+note,s,a:mine.reduce((x,e)=>x+num(e.amount),0),k:mine.length}});
+    const other=adv.filter(e=>!L.some(w=>normAr(e.desc||'').includes(normAr(w.name))));
+    const tS=by.reduce((x,r)=>x+r.s,0),tA=by.reduce((x,r)=>x+r.a,0);
+    return `<div class="card"><h2>المرتبات والسلف — ${monthName(MONTH)}</h2><div class="tablewrap"><table><thead><tr><th>العامل</th><th class="n">المرتب</th><th class="n">خد سلف</th><th class="n">الباقي له آخر الشهر</th></tr></thead><tbody>
+    ${by.map(r=>`<tr><td>${esc(r.n)}</td><td class="n">${fmt(r.s)}</td><td class="n">${r.a?fmt(r.a)+(r.k>1?' ('+r.k+' مرات)':''):'—'}</td><td class="n ${r.s-r.a<0?'neg':''}">${fmt(r.s-r.a)}</td></tr>`).join('')}
+    <tr><td><b>الإجمالي</b></td><td class="n"><b>${fmt(tS)}</b></td><td class="n"><b>${fmt(tA)}</b></td><td class="n"><b>${fmt(tS-tA)}</b></td></tr></tbody></table></div>
+    ${other.length?`<p class="note">سلف مش معروف صاحبها: ${other.map(e=>esc(e.desc)+' '+f0(e.amount)).join(' · ')}</p>`:''}
+    <p class="note">«الباقي له» = اللي هيتصرف له آخر الشهر. السلفة لازم تتسجل باسم العامل («سلفة من الراتب — الاسم») عشان تتخصم صح.</p></div>`})()}
   ${(()=>{const S=DB.settings||{},sal=(S.salaries||[]).reduce((s,x)=>s+num(x.salary),0),adv=num(c.byCat['سلف رواتب']||0);
     const top=catRows.filter(r=>!NON_OP.includes(r[0])&&r[1]>0).slice(0,5);const groc=num(c.byCat['مصاريف بقالة']||0);
     const lastD=c.days?DB.closings.filter(x=>monthOf(x.date)===MONTH).map(x=>x.date).sort().pop():null;
@@ -475,38 +481,19 @@ function viewSummary(){
     <h3 style="margin:12px 0 4px">ليه ده مش الربح النهائي؟</h3>
     <ul style="margin:0;padding-inline-start:20px;line-height:1.9">
     <li><b>البقالة (${f0(groc)})</b> جزء منها لسه بضاعة على الرف مش اتباعت — الجرد آخر الشهر هو اللي يبيّن الربح الحقيقي.</li>
-    <li><b>المرتبات</b>: إجماليها ${f0(sal)} في الشهر، اتخصم منها لحد دلوقتي السلف بس (${f0(adv)}) — فاضل حوالي <b>${f0(Math.max(0,sal-adv))}</b> هتتخصم آخر الشهر.</li>
-    <li><b>الإيجار والسكن</b> (${f0(c.rent)} + ${f0(c.housing)}) مش في ربح الشغل — متخصمين في خانة «بعد الإيجار وسكن العمال».</li>
+    <li><b>المرتبات</b>: اتخصم منها لحد دلوقتي السلف بس — الباقي اللي هيتصرف آخر الشهر في جدول «المرتبات والسلف» فوق.</li>
+    <li><b>الإيجار والسكن</b> (${f0(c.rent)} + ${f0(c.housing)}) مش داخلين في ربح الشغل — الإيجار في صفحة «الشركاء والإيجار».</li>
     <li><b>مسحوبات الشركاء</b> (${f0(c.partners)}) مش مصروف — دي نصيب من الربح.</li>
     <li>أي يوم يومية لسه متسجلتش، مبيعاته مش داخلة لسه.</li>
 
     </ul></div>`})()}
-  ${(()=>{const S=DB.settings||{},L=(S.salaries||[]);const adv=DB.expenses.filter(e=>monthOf(e.date)===MONTH&&e.cat==='سلف رواتب');
-    const by=L.map(w=>{const mine=adv.filter(e=>normAr(e.desc||'').includes(normAr(w.name)));return {n:w.name,s:num(w.salary),a:mine.reduce((x,e)=>x+num(e.amount),0),k:mine.length}});
-    const other=adv.filter(e=>!L.some(w=>normAr(e.desc||'').includes(normAr(w.name))));
-    const tS=by.reduce((x,r)=>x+r.s,0),tA=by.reduce((x,r)=>x+r.a,0);
-    return `<div class="card"><h2>المرتبات والسلف — ${monthName(MONTH)}</h2><div class="tablewrap"><table><thead><tr><th>العامل</th><th class="n">المرتب</th><th class="n">خد سلف</th><th class="n">الباقي له آخر الشهر</th></tr></thead><tbody>
-    ${by.map(r=>`<tr><td>${esc(r.n)}</td><td class="n">${fmt(r.s)}</td><td class="n">${r.a?fmt(r.a)+(r.k>1?' ('+r.k+' مرات)':''):'—'}</td><td class="n ${r.s-r.a<0?'neg':''}">${fmt(r.s-r.a)}</td></tr>`).join('')}
-    <tr><td><b>الإجمالي</b></td><td class="n"><b>${fmt(tS)}</b></td><td class="n"><b>${fmt(tA)}</b></td><td class="n"><b>${fmt(tS-tA)}</b></td></tr></tbody></table></div>
-    ${other.length?`<p class="note">سلف مش معروف صاحبها: ${other.map(e=>esc(e.desc)+' '+f0(e.amount)).join(' · ')}</p>`:''}
-    <p class="note">«الباقي له» = اللي هيتصرف له آخر الشهر. السلفة لازم تتسجل باسم العامل («سلفة من الراتب — الاسم») عشان تتخصم صح.</p></div>`})()}
-  ${c.proj?`<div class="card"><h2>المتوقع لآخر ${monthName(MONTH)}</h2>
-   <table><tbody>
-    <tr><td>الدخل المتوقع</td><td class="n">${fmt(c.proj.inc)}</td></tr>
-    <tr><td>− مصاريف التشغيل (بضاعة، دقيق، صيانة، نثريات…)</td><td class="n">${fmt(c.proj.ops)}</td></tr>
-    <tr><td>− عمولة الفيزا (حوالي 2%)</td><td class="n">${fmt(c.proj.visa)}</td></tr>
-    <tr><td>− المرتبات كاملة</td><td class="n">${fmt(c.proj.salaries)}</td></tr>
-    <tr><td>− إيجار المخبز</td><td class="n">${fmt(c.proj.rent)}</td></tr>
-    <tr><td>− سكن العمال</td><td class="n">${fmt(c.proj.housing)}</td></tr>
-   </tbody><tfoot><tr><td>= صافي المكسب المتوقع</td><td class="n">${fmt(c.proj.net)}</td></tr></tfoot></table>
-   <p class="note">تقدير على أساس متوسط ${c.days} يوم. ${esc(S.rentNote||'')}</p></div>`:''}
   <div class="split">
    <div class="card"><h2>المصروفات حسب النوع</h2><div class="tablewrap"><table><thead><tr><th>النوع</th><th class="n">المبلغ</th><th></th></tr></thead><tbody>
     ${catRows.map(([k,v])=>`<tr><td>${esc(k)}${NON_OP.includes(k)?' <span class="tag">مش تشغيل</span>':''}</td><td class="n">${fmt(v)}</td><td>${NON_OP.includes(k)?'':`<div class="bar"><i style="width:${Math.round(v/maxCat*100)}%"></i></div>`}</td></tr>`).join('')}
    </tbody></table></div></div>
    <div class="card"><h2>المبيعات يوم بيوم</h2><div class="tablewrap"><table><thead><tr><th>اليوم</th><th class="n">المبيعات</th><th class="n">الفرق عن امبارح</th><th class="n">الخزنة</th><th>مطابقة الخزنة</th></tr></thead><tbody>${daily||'<tr><td colspan="5" class="note">مفيش تقفيلات في الشهر ده</td></tr>'}</tbody></table></div></div>
   </div>
-  <div class="card"><h2>نصيب الشركاء (بالتلت، من المكسب المتوقع)</h2><table><thead><tr><th>الشريك</th><th class="n">نصيبه</th><th class="n">سحب الشهر ده</th><th class="n">الباقي له</th></tr></thead><tbody>${prows}</tbody></table><p class="note">بالسالب = سحب زيادة عن نصيبه. أكل الشركاء بيتقسم على التلاتة.</p></div>`;
+`;
 }
 
 /* ================= CLOSINGS ================= */
@@ -868,8 +855,7 @@ function viewSettings(){
     <div class="field"><label for="s_note">ملحوظة الإيجار</label><input id="s_note" value="${esc(S.rentNote||'')}"></div>
     <h2 style="margin-top:8px">المرتبات</h2>
     <div class="tablewrap"><table><thead><tr><th>العامل</th><th class="n">المرتب</th></tr></thead><tbody>${(S.salaries||[]).map((x,i)=>`<tr><td><input data-sn="${i}" value="${esc(x.name)}" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:6px"></td><td><input data-ss="${i}" inputmode="decimal" value="${esc(x.salary)}" style="width:120px;border:1px solid var(--line);border-radius:8px;padding:6px;direction:ltr"></td></tr>`).join('')}</tbody></table></div>
-    <h2 style="margin-top:14px">حصالة الإيجار</h2><div class="grid3">
-     <div class="field"><label for="s_fstart">في الحصالة من نوفمبر</label><input id="s_fstart" inputmode="decimal" value="${esc(S.rentFund.start)}"></div>
+    <h2 style="margin-top:14px">دفعة الإيجار الجاية</h2><div class="grid3">
      <div class="field"><label for="s_fdate">ميعاد الدفعة الجاية</label><input id="s_fdate" type="date" value="${esc(S.rentFund.nextDate)}"></div>
      <div class="field"><label for="s_famt">مبلغ الدفعة الجاية</label><input id="s_famt" inputmode="decimal" value="${esc(S.rentFund.nextAmount)}"></div></div>
     <h2 style="margin-top:8px">الشركاء — اللي خده كل واحد قبل ديسمبر</h2><div class="grid3">${(S.partners||[]).map((p,i)=>`<div class="field"><label for="s_pp${i}">${esc(p)}</label><input id="s_pp${i}" data-pp="${esc(p)}" inputmode="decimal" value="${esc(S.partnerPre[p])}"></div>`).join('')}</div>
@@ -908,7 +894,7 @@ function bindFixed(){
   $('#s_addsal').onclick=()=>{S.salaries.push({name:'',salary:0});save();render()};
   $('#s_save').onclick=()=>{S.rentMonthly=num($('#s_rent').value);S.housingMonthly=num($('#s_house').value);S.rentNote=$('#s_note').value;
     document.querySelectorAll('[data-sn]').forEach(i=>S.salaries[+i.dataset.sn].name=i.value.trim());document.querySelectorAll('[data-ss]').forEach(i=>S.salaries[+i.dataset.ss].salary=num(i.value));
-    S.salaries=S.salaries.filter(x=>x.name);S.rentFund.start=num($('#s_fstart').value);S.rentFund.nextDate=$('#s_fdate').value||S.rentFund.nextDate;S.rentFund.nextAmount=num($('#s_famt').value);
+    S.salaries=S.salaries.filter(x=>x.name);S.rentFund.nextDate=$('#s_fdate').value||S.rentFund.nextDate;S.rentFund.nextAmount=num($('#s_famt').value);
     document.querySelectorAll('[data-pp]').forEach(i=>S.partnerPre[i.dataset.pp]=num(i.value));logAct('عدّل المصاريف الثابتة');save();toast('اتحفظ ✓');render()};
 }
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
