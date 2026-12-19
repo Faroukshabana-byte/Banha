@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1797700113'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1797700971'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -378,7 +378,7 @@ $('#lr_file').onchange=()=>{const f=$('#lr_file').files[0];if(!f)return;const r=
 $('#logoutBtn').addEventListener('click',()=>{if(CLOUD&&ME){saveQ.then(()=>{ME=null;cloudLogin()});return}lockNow()});
 document.addEventListener('visibilitychange',()=>{});
 /* ================= app shell ================= */
-const TABS=[["summary","الملخص"],["charts","التحليل"],["closings","التقفيل اليومي"],["expenses","المصروفات"],["incomes","دخل تاني"],["partners","الشركاء والحصالة"],["suppliers","الموردين والأسعار"],["settings","الإعدادات والنسخ الاحتياطي"]];
+const TABS=[["summary","الملخص"],["charts","التحليل"],["closings","التقفيل اليومي"],["expenses","المصروفات"],["incomes","دخل تاني"],["partners","الشركاء والإيجار"],["suppliers","الموردين والأسعار"],["settings","الإعدادات والنسخ الاحتياطي"]];
 function startApp(){
   TAB='summary';editClosing=null;editExp=null;MONTH=null;
   $('#login').classList.add('hidden');$('#app').classList.remove('hidden');
@@ -388,7 +388,7 @@ function startApp(){
   drawWM();clearInterval(wmT);wmT=setInterval(drawWM,30000);bump();
   renderTabs();render();
 }
-const VIEW_TABS=[["charts","التحليل"],["closings","التقفيل اليومي"],["expenses","المصروفات"],["incomes","دخل تاني"],["partners","الشركاء والحصالة"],["suppliers","الموردين والأسعار"]];
+const VIEW_TABS=[["charts","التحليل"],["closings","التقفيل اليومي"],["expenses","المصروفات"],["incomes","دخل تاني"],["partners","الشركاء والإيجار"],["suppliers","الموردين والأسعار"]];
 function allowedTab(k){if(!ME)return false;if(ME.role==='admin'||k==='summary'||k==='settings')return true;return !ME.tabs||ME.tabs.includes(k)}
 /* ---------- protections: watermark, auto-lock, no copy ---------- */
 const IDLE_MS=60000;let idleT=null,wmT=null;
@@ -479,8 +479,17 @@ function viewSummary(){
     <li><b>الإيجار والسكن</b> (${f0(c.rent)} + ${f0(c.housing)}) مش في ربح الشغل — متخصمين في خانة «بعد الإيجار وسكن العمال».</li>
     <li><b>مسحوبات الشركاء</b> (${f0(c.partners)}) مش مصروف — دي نصيب من الربح.</li>
     <li>أي يوم يومية لسه متسجلتش، مبيعاته مش داخلة لسه.</li>
-    ${num((S.carry||{})[MONTH])?`<li><b>المترحّل من الشهر اللي فات (${fmt((S.carry||{})[MONTH])})</b> مش داخل في ربح الشغل، لأنه فلوس نوفمبر مش ديسمبر — بس هو موجود فعلاً في الفلوس (البنك والخزنة)، ومحجوز لحصالة الإيجار مع قسط الشهر ده (${f0(c.rent)}) — يعني المفروض محجوز للإيجار دلوقتي <b>${fmt(num((S.carry||{})[MONTH])+num(c.rent))}</b>.</li>`:''}
+
     </ul></div>`})()}
+  ${(()=>{const S=DB.settings||{},L=(S.salaries||[]);const adv=DB.expenses.filter(e=>monthOf(e.date)===MONTH&&e.cat==='سلف رواتب');
+    const by=L.map(w=>{const mine=adv.filter(e=>normAr(e.desc||'').includes(normAr(w.name)));return {n:w.name,s:num(w.salary),a:mine.reduce((x,e)=>x+num(e.amount),0),k:mine.length}});
+    const other=adv.filter(e=>!L.some(w=>normAr(e.desc||'').includes(normAr(w.name))));
+    const tS=by.reduce((x,r)=>x+r.s,0),tA=by.reduce((x,r)=>x+r.a,0);
+    return `<div class="card"><h2>المرتبات والسلف — ${monthName(MONTH)}</h2><div class="tablewrap"><table><thead><tr><th>العامل</th><th class="n">المرتب</th><th class="n">خد سلف</th><th class="n">الباقي له آخر الشهر</th></tr></thead><tbody>
+    ${by.map(r=>`<tr><td>${esc(r.n)}</td><td class="n">${fmt(r.s)}</td><td class="n">${r.a?fmt(r.a)+(r.k>1?' ('+r.k+' مرات)':''):'—'}</td><td class="n ${r.s-r.a<0?'neg':''}">${fmt(r.s-r.a)}</td></tr>`).join('')}
+    <tr><td><b>الإجمالي</b></td><td class="n"><b>${fmt(tS)}</b></td><td class="n"><b>${fmt(tA)}</b></td><td class="n"><b>${fmt(tS-tA)}</b></td></tr></tbody></table></div>
+    ${other.length?`<p class="note">سلف مش معروف صاحبها: ${other.map(e=>esc(e.desc)+' '+f0(e.amount)).join(' · ')}</p>`:''}
+    <p class="note">«الباقي له» = اللي هيتصرف له آخر الشهر. السلفة لازم تتسجل باسم العامل («سلفة من الراتب — الاسم») عشان تتخصم صح.</p></div>`})()}
   ${c.proj?`<div class="card"><h2>المتوقع لآخر ${monthName(MONTH)}</h2>
    <table><tbody>
     <tr><td>الدخل المتوقع</td><td class="n">${fmt(c.proj.inc)}</td></tr>
@@ -816,13 +825,15 @@ function viewPartners(){
    ${P.map((p,i)=>{const d=target-cum[i];return `<tr><td>${esc(p)}</td><td class="n">${fmt(totPre[i])}</td><td class="n">${fmt(takenAll[i])}</td><td class="n"><b>${fmt(cum[i])}</b></td><td class="n ${d>=0?'pos':'neg'}">${d>=0?'له ':'سحب زيادة '}${fmt(Math.abs(d))}</td></tr>`}).join('')}
    </tbody></table>
    <p class="note">عشان التلاتة يتساووا آخر الشهر، كل واحد المفروض يكون خد ${fmt(target)} من الأول. ${esc(S.partnerNote)}</p></div>
-  <div class="card"><h2>حصالة الإيجار</h2>
+  ${(()=>{const m=moneyNow();const have=(m.bank?m.bank.now:0)+(m.safe?m.safe.now:0);const due=num(F.nextAmount);const short=due-have;
+    const days=Math.max(1,Math.round((new Date(F.nextDate)-new Date(today()))/864e5));const weeks=Math.max(1,days/7);
+    return `<div class="card"><h2>دفعة الإيجار الجاية</h2>
    <div class="kpis" style="margin:0">
-    <div class="kpi main"><div class="l">في الحصالة آخر ${monthName(MONTH)}</div><div class="v">${fmt(fundNow)}</div><div class="s">${fmt(F.start)} من نوفمبر + ${f0(S.rentMonthly)} كل شهر${rentPaidSince?' − اتدفع '+fmt(rentPaidSince):''}</div></div>
-    <div class="kpi"><div class="l">الدفعة الجاية</div><div class="v">${fmt(F.nextAmount)}</div><div class="s">يوم ${dd(F.nextDate)}/${F.nextDate.slice(0,4)}</div></div>
-    <div class="kpi"><div class="l">هيبقى فيها يوم الدفعة</div><div class="v">${fmt(fundAtPay)}</div><div class="s ${gap>=0?'pos':'neg'}">${gap>=0?'زيادة '+fmt(gap):'ناقص '+fmt(-gap)}</div></div>
+    <div class="kpi"><div class="l">المطلوب</div><div class="v">${fmt(due)}</div><div class="s">يوم ${dd(F.nextDate)}/${F.nextDate.slice(0,4)} · فاضل ${days} يوم</div></div>
+    <div class="kpi"><div class="l">الفلوس الموجودة فعلاً دلوقتي</div><div class="v">${fmt(have)}</div><div class="s">بنك ${m.bank?fmt(m.bank.now):'—'} + خزنة ${m.safe?fmt(m.safe.now):'—'}</div></div>
+    <div class="kpi main"><div class="l">${short>0?'ناقص':'متغطي'}</div><div class="v ${short>0?'neg':'pos'}">${fmt(Math.abs(short))}</div><div class="s">${short>0?`محتاج توفّر حوالي <b>${f0(short/weeks)}</b> في الأسبوع لحد الدفعة`:'الفلوس الموجودة تغطي الدفعة'}</div></div>
    </div>
-   <p class="note">الحصالة دي فلوس متشالة للإيجار ومحدش يقرب منها. لما تدفع الإيجار سجّله مصروف نوعه «إيجار» عشان يتخصم من الحصالة، وبعدها عدّل ميعاد ومبلغ الدفعة الجاية من الإعدادات.</p></div>`;
+   <p class="note">مفيش فلوس متشالة على جنب للإيجار — الأرقام دي من الموجود فعلاً في البنك والخزنة. الأضمن تحوّل المبلغ الأسبوعي ده على حساب لوحده. ولسه الفلوس الموجودة دي هيتصرف منها كمان المرتبات وباقي مصاريف الشهر.</p></div>`})()}`;
 }
 
 /* ================= SETTINGS / USERS / BACKUP ================= */
