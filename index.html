@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1797682442'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -306,6 +306,8 @@ async function cloudSubmit(){
 let STATIC=null;
 async function staticBoot(){
   $('#loginSub').textContent='لحظة…';
+  try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(window.SITE_V&&v&&v!==window.SITE_V){location.replace(location.pathname+'?v='+v);return}}catch(e){}
+  try{new Image().src='https://banhabakery.goatcounter.com/count?p='+encodeURIComponent('فتح-الموقع')+'&t='+encodeURIComponent('حد فتح صفحة الدخول')+'&e=true&rnd='+Math.random().toString(36).slice(2)}catch(e){}
   try{const r=await fetch('data.enc.json?'+Date.now(),{cache:'no-store'});STATIC=await r.json()}catch(e){$('#loginSub').textContent='مقدرتش أحمّل — اتأكد من النت';return}
   $('#setupFields').classList.add('hidden');$('#setupFields2').classList.add('hidden');$('#restoreBox').classList.add('hidden');
   $('#loginSub').textContent='برنامج الحسابات';$('#loginBtn').textContent='دخول';$('#loginErr').textContent='';
