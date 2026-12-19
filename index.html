@@ -10,7 +10,6 @@
 <meta name="apple-mobile-web-app-title" content="مخبز بنها">
 <meta name="theme-color" content="#5C2E1A">
 <meta name="robots" content="noindex,nofollow">
-<script data-goatcounter="https://banhabakery.goatcounter.com/count" data-goatcounter-settings='{"no_onload":true}' async src="https://gc.zgo.at/count.js"></script>
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -252,10 +251,11 @@ function cloudLogin(msg){
   $('#app').classList.add('hidden');$('#login').classList.remove('hidden');
   $('#lu').closest('.field').classList.add('hidden');$('#lu').required=false;$('#setupFields').classList.add('hidden');$('#restoreBox').classList.add('hidden');
   const needSeed=COWNER&&!DB0.settings, setPin=false;
-  if(COWNER&&!needSeed){const first=!CPINH;$('#loginForm').classList.remove('hidden');$('#lu').closest('.field').classList.remove('hidden');$('#lu').required=true;$('#lp').closest('.field').classList.remove('hidden');$('#lp').required=true;$('#lp').removeAttribute('inputmode');
+  if(COWNER&&!needSeed){$('#loginSub').textContent='لحظة… بيفتح';$('#loginForm').classList.add('hidden');cloudSubmit();return}
+  if(false){const first=!CPINH;$('#loginForm').classList.remove('hidden');$('#lu').closest('.field').classList.remove('hidden');$('#lu').required=true;$('#lp').closest('.field').classList.remove('hidden');$('#lp').required=true;$('#lp').removeAttribute('inputmode');
     $('#setupFields2').classList.toggle('hidden',!first);$('#lp2').closest('.field').classList.toggle('hidden',!first);$('#lcode').closest('.field').classList.add('hidden');
     $('label[for=lp]').textContent=first?'اختار كلمة سر (6 على الأقل)':'كلمة السر';$('#loginSub').textContent=first?'أول مرة: اختار اسم مستخدم وكلمة سر ليك':'برنامج الحسابات';
-    $('#loginBtn').textContent=first?'احفظ وادخل':'دخول';if(first&&!$('#lu').value)$('#lu').value='farouk';$('#lp').value='';$('#lp2').value='';$('#loginErr').textContent=msg||'';return}
+    $('#loginBtn').textContent=first?'احفظ وادخل':'دخول';if(first&&!$('#lu').value)$('#lu').value='farouk';if(!first&&CPINH.u)$('#lu').value=CPINH.u;$('#lp').value='';$('#lp2').value='';$('#loginErr').textContent=msg||'';return}
   if(!COWNER){$('#loginForm').classList.remove('hidden');$('#lu').closest('.field').classList.remove('hidden');$('#lu').required=true;$('#lp').closest('.field').classList.remove('hidden');$('#lp').required=true;$('#setupFields2').classList.add('hidden');$('label[for=lp]').textContent='كلمة السر';$('#lp').removeAttribute('inputmode');$('#loginSub').textContent='برنامج الحسابات';$('#loginBtn').textContent='دخول';$('#loginErr').textContent=msg||'';$('#lp').value='';return}
   $('#lp').closest('.field').classList.add('hidden');$('#lp').required=false;
   $('#setupFields2').classList.toggle('hidden',!(setPin||needSeed));
@@ -286,7 +286,7 @@ async function cloudSubmit(){
     let vu=null;
     if(!COWNER){const U=((DB0.settings||{}).viewers)||[];const un=$('#lu').value.trim().toLowerCase();vu=U.find(x=>x.u===un&&!x.disabled);
       if(!vu||(await sha(vu.salt+':'+$('#lp').value))!==vu.h)return err('اسم المستخدم أو كلمة السر غلط')}
-    if(COWNER&&DB0.settings){const un=$('#lu').value.trim().toLowerCase(),pw=$('#lp').value;
+    if(false){const un=$('#lu').value.trim().toLowerCase(),pw=$('#lp').value;
       if(CPINH){if(un!==CPINH.u||(await sha(CPINH.salt+':'+pw))!==CPINH.h)return err('اسم المستخدم أو كلمة السر غلط')}
       else{if(!/^[a-z0-9._-]{2,}$/.test(un))return err('اسم المستخدم بالإنجليزي');if(pw.length<6)return err('كلمة السر 6 على الأقل');if(pw!==$('#lp2').value)return err('كلمتين السر مش زي بعض');
         const salt=b64(rnd(16)),rec={u:un,salt,h:await sha(salt+':'+pw)};try{await CLOUD.doc('data/users/'+CUID+'/login').set(rec);CPINH=rec}catch(e){return err('مقدرتش أحفظ: '+(e&&e.message||e))}}}
@@ -318,7 +318,7 @@ async function staticSubmit(){
     const h=await sha(us.salt+':'+pw);const k=await kek(h,us.kdf);let raw;try{raw=await aesDec(k,us.wrap)}catch(e){return err('اسم المستخدم أو كلمة السر غلط')}
     const dk=await importDK(raw);DB=JSON.parse(TD.decode(await aesDec(dk,STATIC.data)));DB.users=[];ensureSettings();
     ME={u:un,name:us.name,role:'viewer'};try{localStorage.setItem('banha_u',un)}catch(e){}
-    try{window.goatcounter&&window.goatcounter.count&&window.goatcounter.count({path:'دخول/'+un,title:us.name+' دخل البرنامج',event:true})}catch(e){}
+    try{new Image().src='https://banhabakery.goatcounter.com/count?p='+encodeURIComponent('دخول-'+un)+'&t='+encodeURIComponent(us.name+' دخل البرنامج')+'&e=true&rnd='+Math.random().toString(36).slice(2)}catch(e){}
     busy=false;$('#loginBtn').disabled=false;startApp();
     const n=document.createElement('div');n.className='note';n.style.cssText='text-align:center;padding:6px';n.textContent='آخر تحديث: '+new Date(STATIC.updated).toLocaleString('ar-EG');$('#tabs').after(n);
   }catch(e){err('حصلت مشكلة: '+(e&&e.message||e))}
@@ -793,8 +793,9 @@ function viewPartners(){
 function viewSettings(){
   const admin=ME.role==='admin', S=DB.settings;
   if(!admin)return `<div class="card"><h2>الحساب</h2><p>إنت داخل بحساب <b>مشاهدة بس</b>.</p></div>`;
-  return `${CLOUD?`<div class="card"><h2>نسخة Claude</h2><p>البيانات هنا متخزنة عند Claude، وبتتحفظ لوحدها. Claude يقدر يقراها ويسجّل فيها من الشات.</p><p class="note">عشان خالد وضياء يشوفوا: من زرار المشاركة في Claude ابعتلهم اللينك بصلاحية <b>مشاهدة (Viewer)</b> — ميقدروش يعدّلوا حاجة.</p><button class="btn sec" type="button" id="c_reload">حدّث البيانات</button></div>
-  <div class="card"><h2>اللي يقدروا يشوفوا (مشاهدة بس)</h2><p class="note">كل واحد يدخل باسم مستخدم وكلمة سر، ومحدش فيهم يقدر يعدّل. ولازم كمان تشاركه البرنامج من زرار المشاركة في Claude.</p>
+  return `${CLOUD?`<div class="card"><h2>نسخة Claude</h2><p>البيانات هنا متخزنة عند Claude، وبتتحفظ لوحدها. Claude يقدر يقراها ويسجّل فيها من الشات.</p><p class="note">خالد وضياء بيشوفوا من موقع المخبز (مشاهدة بس): faroukshabana-byte.github.io/Banha — ولما تضيف أو تغيّر حد تحت، قول لـ Claude «حدّث الموقع».</p><button class="btn sec" type="button" id="c_reload">حدّث البيانات</button></div>
+  <div class="card"><h2>مين فتح البرنامج وإمتى</h2><p class="note">كل مرة ضياء أو خالد يدخلوا من موقع المخبز بيتسجل اسمهم والوقت. افتح الصفحة دي وادخل بإيميلك وكلمة سر GoatCounter، وهتلاقي «دخول/diaa» و«دخول/khaled» — دوس على أي واحد يوريك الأيام والساعات.</p><a class="btn" href="https://banhabakery.goatcounter.com" target="_blank" rel="noopener">افتح سجل الدخول</a></div>
+  <div class="card"><h2>اللي يقدروا يشوفوا (مشاهدة بس)</h2><p class="note">كل واحد يدخل باسم مستخدم وكلمة سر من موقع المخبز، ومحدش فيهم يقدر يعدّل.</p>
    <div class="tablewrap"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الحالة</th><th></th></tr></thead><tbody>${(S.viewers||[]).map((v,i)=>`<tr><td>${esc(v.name)}</td><td dir="ltr" style="text-align:right">${esc(v.u)}</td><td>${v.disabled?'<span class="tag bad">متوقف</span>':'<span class="tag ok">شغال</span>'}</td><td><div class="actions"><button class="iconbtn" data-vreset="${i}">كلمة سر جديدة</button><button class="iconbtn" data-vtog="${i}">${v.disabled?'تشغيل':'إيقاف'}</button><button class="iconbtn" data-vdel="${i}">مسح</button></div></td></tr>`).join('')||'<tr><td colspan="4" class="note">لسه مفيش</td></tr>'}</tbody></table></div>
    <div class="grid3"><div class="field"><label for="v_name">الاسم</label><input id="v_name" placeholder="ضياء"></div><div class="field"><label for="v_u">اسم المستخدم (إنجليزي)</label><input id="v_u" dir="ltr" placeholder="diaa"></div><div class="field"><label for="v_p">كلمة السر</label><input id="v_p" type="text" autocomplete="off"></div></div>
    <button class="btn" type="button" id="v_save">ضيف</button></div>`:''}${CLOUD?'':`<div class="card"><h2>تغيير كلمة السر بتاعتي</h2><div class="grid3">
