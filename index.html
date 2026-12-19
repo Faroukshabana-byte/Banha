@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="مخبز بنها">
 <meta name="theme-color" content="#5C2E1A">
 <meta name="robots" content="noindex,nofollow">
+<script data-goatcounter="https://banhabakery.goatcounter.com/count" data-goatcounter-settings='{"no_onload":true}' async src="https://gc.zgo.at/count.js"></script>
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -317,6 +318,7 @@ async function staticSubmit(){
     const h=await sha(us.salt+':'+pw);const k=await kek(h,us.kdf);let raw;try{raw=await aesDec(k,us.wrap)}catch(e){return err('اسم المستخدم أو كلمة السر غلط')}
     const dk=await importDK(raw);DB=JSON.parse(TD.decode(await aesDec(dk,STATIC.data)));DB.users=[];ensureSettings();
     ME={u:un,name:us.name,role:'viewer'};try{localStorage.setItem('banha_u',un)}catch(e){}
+    try{window.goatcounter&&window.goatcounter.count&&window.goatcounter.count({path:'دخول/'+un,title:us.name+' دخل البرنامج',event:true})}catch(e){}
     busy=false;$('#loginBtn').disabled=false;startApp();
     const n=document.createElement('div');n.className='note';n.style.cssText='text-align:center;padding:6px';n.textContent='آخر تحديث: '+new Date(STATIC.updated).toLocaleString('ar-EG');$('#tabs').after(n);
   }catch(e){err('حصلت مشكلة: '+(e&&e.message||e))}
