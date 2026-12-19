@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1797696951'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1797698807'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -460,6 +460,26 @@ function viewSummary(){
     <div class="kpi"><div class="l">مسحوبات الشركاء</div><div class="v">${fmt(c.partners)}</div><div class="s">مش مصروف تشغيل</div></div>
     <div class="kpi"><div class="l">متوسط المبيعات في اليوم</div><div class="v">${f0(c.avg)}</div><div class="s">${c.days} يوم متسجل من ${c.dim}</div></div>
   </div>
+  ${(()=>{const S=DB.settings||{},sal=(S.salaries||[]).reduce((s,x)=>s+num(x.salary),0),adv=num(c.byCat['سلف رواتب']||0);
+    const top=catRows.filter(r=>!NON_OP.includes(r[0])&&r[1]>0).slice(0,5);const groc=num(c.byCat['مصاريف بقالة']||0);
+    const lastD=c.days?DB.closings.filter(x=>monthOf(x.date)===MONTH).map(x=>x.date).sort().pop():null;
+    return `<div class="card"><h2>ربح الشغل اتحسب إزاي؟</h2>
+    <div class="tablewrap"><table><tbody>
+    <tr><td>مبيعات ${c.days} يوم${lastD?' (لحد '+dd(lastD)+')':''}</td><td class="n">${fmt(c.sales)}</td></tr>
+    <tr><td>+ دخل تاني (تطبيقات وغيره)</td><td class="n">${fmt(c.extra)}</td></tr>
+    <tr><td><b>= إجمالي الدخل</b></td><td class="n"><b>${fmt(c.income)}</b></td></tr>
+    <tr><td>− المصروفات (من غير مسحوبات الشركاء)</td><td class="n">${fmt(c.opExp)}</td></tr>
+    <tr><td><b>= ربح الشغل</b></td><td class="n"><b>${fmt(c.profit)}</b></td></tr>
+    </tbody></table></div>
+    <p class="note" style="margin-top:8px">أكبر المصروفات: ${top.map(r=>esc(r[0])+' '+f0(r[1])).join(' · ')}</p>
+    <h3 style="margin:12px 0 4px">ليه ده مش الربح النهائي؟</h3>
+    <ul style="margin:0;padding-inline-start:20px;line-height:1.9">
+    <li><b>البقالة (${f0(groc)})</b> جزء منها لسه بضاعة على الرف مش اتباعت — الجرد آخر الشهر هو اللي يبيّن الربح الحقيقي.</li>
+    <li><b>المرتبات</b>: إجماليها ${f0(sal)} في الشهر، اتخصم منها لحد دلوقتي السلف بس (${f0(adv)}) — فاضل حوالي <b>${f0(Math.max(0,sal-adv))}</b> هتتخصم آخر الشهر.</li>
+    <li><b>الإيجار والسكن</b> (${f0(c.rent)} + ${f0(c.housing)}) مش في ربح الشغل — متخصمين في خانة «بعد الإيجار وسكن العمال».</li>
+    <li><b>مسحوبات الشركاء</b> (${f0(c.partners)}) مش مصروف — دي نصيب من الربح.</li>
+    <li>أي يوم يومية لسه متسجلتش، مبيعاته مش داخلة لسه.</li>
+    </ul></div>`})()}
   ${c.proj?`<div class="card"><h2>المتوقع لآخر ${monthName(MONTH)}</h2>
    <table><tbody>
     <tr><td>الدخل المتوقع</td><td class="n">${fmt(c.proj.inc)}</td></tr>
