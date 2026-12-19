@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1797701801'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1797704577'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -448,6 +448,10 @@ function viewSummary(){
   const prows=P.map(p=>{const t=partnerTaken(MONTH,p);return `<tr><td>${esc(p)}</td><td class="n">${fmt(share)}</td><td class="n">${fmt(t)}</td><td class="n ${share-t>=0?'pos':'neg'}">${fmt(share-t)}</td></tr>`}).join('');
   return `<div class="toolbar noprint">${monthPicker()}<button class="btn sec" type="button" onclick="window.print()">طباعة</button></div>
   ${TAMPER?'<div class="check bad">تنبيه: البيانات المتخزنة اتعدلت من برّه البرنامج. راجعها، أو رجّع آخر نسخة احتياطية سليمة. أول ما تحفظ أي حاجة، البرنامج هيعتمد النسخة الحالية.</div>':''}${backupWarn}
+  ${(()=>{const N=((DB.settings||{}).privateNotes||{})[MONTH];if(!N||!ME||ME.role!=='admin')return '';
+    return `<div class="card" style="border-inline-start:4px solid var(--accent,#B85C38)"><h2>${esc(N.title||'ملخص الشهر')} <span class="tag">ليك إنت بس</span></h2>
+    <div class="tablewrap"><table><tbody>${(N.rows||[]).map(r=>`<tr${r[2]?' style="font-weight:700"':''}><td>${esc(r[0])}</td><td class="n">${r[1]===''||r[1]==null?'':fmt(r[1])}</td></tr>`).join('')}</tbody></table></div>
+    ${N.note?`<p class="note" style="margin-top:8px">${esc(N.note)}</p>`:''}</div>`})()}
   ${(()=>{const m=moneyNow();return `<div class="kpis">
     <div class="kpi main"><div class="l">🏦 الحساب البنكي دلوقتي</div><div class="v">${m.bank?fmt(m.bank.now):'—'}</div><div class="s">${m.bank?`آخر كشف ${dd(m.bank.date)}: ${fmt(m.bank.base)} − ${m.bank.n} مصروف بنك بعده ${fmt(m.bank.out)}${m.bank.visa>0?`<br>+ فيزا جاية في الطريق ≈ ${fmt(m.bank.visa)} (${m.bank.visaDays}) ← يبقى ≈ <b>${fmt(m.bank.now+m.bank.visa)}</b>`:''}`:'حط رصيد آخر كشف من الإعدادات'}</div></div>
     <div class="kpi main"><div class="l">💵 الخزنة دلوقتي</div><div class="v">${m.safe?fmt(m.safe.now):'—'}</div><div class="s">${m.safe?`آخر يومية ${dd(m.safe.date)}: ${fmt(m.safe.base)}${m.safe.out?` − مصاريف كاش بعدها ${fmt(m.safe.out)}`:''}<br>كاش النهارده بيتضاف مع اليومية`:''}</div></div>
