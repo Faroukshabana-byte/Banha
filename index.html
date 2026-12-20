@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1797770404'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1797772879'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -519,6 +519,7 @@ function viewSummary(){
   return `<div class="toolbar noprint">${monthPicker()}<button class="btn sec" type="button" onclick="window.print()">طباعة</button></div>
   ${TAMPER?'<div class="check bad">تنبيه: البيانات المتخزنة اتعدلت من برّه البرنامج. راجعها، أو رجّع آخر نسخة احتياطية سليمة. أول ما تحفظ أي حاجة، البرنامج هيعتمد النسخة الحالية.</div>':''}${backupWarn}
   ${viewAlerts(c)}
+  <div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><a class="btn sec" href="https://search.google.com/local/reviews?placeid=ChIJDSsZbgBHXj4RABi-Q46pGBE" target="_blank" rel="noopener">⭐ ريفيوز جوجل</a><a class="btn sec" href="https://search.google.com/local/writereview?placeid=ChIJDSsZbgBHXj4RABi-Q46pGBE" target="_blank" rel="noopener">✍️ لينك تقييم للزباين</a></div>
   ${(()=>{const N=((DB.settings||{}).privateNotes||{})[MONTH];if(!N||!ME||ME.role!=='admin')return '';
     return `<div class="card" style="border-inline-start:4px solid var(--accent,#B85C38)"><h2>${esc(N.title||'ملخص الشهر')} <span class="tag">ليك إنت بس</span></h2>
     <div class="tablewrap"><table><tbody>${(N.rows||[]).map(r=>`<tr${r[2]?' style="font-weight:700"':''}><td>${esc(r[0])}</td><td class="n">${r[1]===''||r[1]==null?'':fmt(r[1])}</td></tr>`).join('')}</tbody></table></div>
