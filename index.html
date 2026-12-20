@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1797798763'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1797799124'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -454,6 +454,11 @@ function render(){
 }
 
 /* ================= SUMMARY ================= */
+function unpaidDays(w,M){const dim=new Date(+M.slice(0,4),+M.slice(5,7),0).getDate();let n=0;(w.unpaid||[]).forEach(r=>{for(let d=1;d<=dim;d++){const s=M+'-'+String(d).padStart(2,'0');if(s>=r.from&&s<=r.to)n++}});return n}
+function salaryFor(w,M){const dim=new Date(+M.slice(0,4),+M.slice(5,7),0).getDate();let days=dim,notes=[];
+  if(w.start&&monthOf(w.start)===M){days=dim-(+w.start.slice(8,10))+1;notes.push('من '+dd(w.start))}else if(w.start&&w.start.slice(0,7)>M){return {s:0,note:'لسه مبدأش'}}
+  const u=unpaidDays(w,M);if(u){days-=u;(w.unpaid||[]).filter(r=>r.from.slice(0,7)<=M&&r.to.slice(0,7)>=M).forEach(r=>notes.push((r.why||'إجازة')+' '+dd(r.from)+'–'+dd(r.to)+' ('+u+' يوم مخصومة)'))}
+  return {s:Math.round(num(w.salary)/dim*days*100)/100,note:notes.length?notes.join(' · ')+' — '+days+' يوم':''}}
 function moneyNow(){
   const S=DB.settings||{},B=S.bank||null;
   const cl=DB.closings.slice().sort(byDate),last=cl[cl.length-1];
@@ -477,7 +482,7 @@ function alertsList(c){
   for(let i=0;i<ex.length;i++)for(let j=i+1;j<ex.length;j++){const a=ex[i],b=ex[j];if(Math.abs((new Date(a.date)-new Date(b.date))/864e5)>2)continue;
     if(Math.abs(num(a.amount)-num(b.amount))<=1&&a.cat===b.cat&&a.cat!=='سلف رواتب'&&a.cat!=='مسحوبات الشركاء')add('r','dup'+a.id+b.id,`مصروف شكله متكرر: ${fmt(a.amount)}`,`«${esc(a.desc)}» يوم ${dd(a.date)} و«${esc(b.desc)}» يوم ${dd(b.date)} — لو هما نفس الفاتورة امسح واحد`,'expenses',a.date)}
   const L=S.salaries||[],adv=DB.expenses.filter(e=>monthOf(e.date)===M&&e.cat==='سلف رواتب');const dim=new Date(+M.slice(0,4),+M.slice(5,7),0).getDate();
-  const salOf=w=>{let sal=num(w.salary);if(w.start&&monthOf(w.start)===M)sal=sal/dim*(dim-(+w.start.slice(8,10))+1);return sal};
+  const salOf=w=>salaryFor(w,M).s;
   L.forEach(w=>{const a=adv.filter(e=>normAr(e.desc||'').includes(normAr(w.name))).reduce((s,e)=>s+num(e.amount),0);if(a>salOf(w)+0.01)add('r','advmax'+w.name+'|'+a,`${esc(w.name)} خد سلف ${fmt(a)} أكتر من مرتبه ${fmt(salOf(w))}`,'السلف عدّت المرتب — راجع قبل ما تديله تاني','expenses')});
   adv.filter(e=>!L.some(w=>normAr(e.desc||'').includes(normAr(w.name)))).forEach(e=>add('o','advx'+e.id,`سلفة مش معروف لمين: ${fmt(e.amount)} يوم ${dd(e.date)}`,`مكتوب «${esc(e.desc)}» — اكتب اسم العامل زي ما هو في المرتبات عشان تتخصم منه`,'expenses',e.date));
   const B=S.bank;if(B&&B.date){const pend=new Set(B.pending||[]);const old=DB.expenses.filter(e=>e.pay!=='كاش'&&num(e.amount)>0&&(e.date>B.date||pend.has(e.id))&&(new Date(td)-new Date(e.date))/864e5>3);
@@ -539,7 +544,7 @@ function viewSummary(){
     <div class="kpi main"><div class="l">ربح الشغل</div><div class="v">${fmt(c.profit)}</div><div class="s">الدخل − المصروفات</div></div>
   </div>
   ${(()=>{const S=DB.settings||{},L=(S.salaries||[]);const adv=DB.expenses.filter(e=>monthOf(e.date)===MONTH&&e.cat==='سلف رواتب');
-    const dimM=new Date(+MONTH.slice(0,4),+MONTH.slice(5,7),0).getDate();const by=L.map(w=>{const mine=adv.filter(e=>normAr(e.desc||'').includes(normAr(w.name)));let s=num(w.salary),note='';if(w.start&&monthOf(w.start)===MONTH){const d=dimM-(+w.start.slice(8,10))+1;s=Math.round(num(w.salary)/dimM*d*100)/100;note=' (من '+dd(w.start)+' — '+d+' يوم)'}else if(w.start&&w.start.slice(0,7)>MONTH){s=0;note=' (لسه مبدأش)'}return {n:w.name+note,s,a:mine.reduce((x,e)=>x+num(e.amount),0),k:mine.length}});
+    const dimM=new Date(+MONTH.slice(0,4),+MONTH.slice(5,7),0).getDate();const by=L.map(w=>{const mine=adv.filter(e=>normAr(e.desc||'').includes(normAr(w.name)));const sf=salaryFor(w,MONTH);let s=sf.s,note=sf.note?' ('+sf.note+')':'';return {n:w.name+note,s,a:mine.reduce((x,e)=>x+num(e.amount),0),k:mine.length}});
     const other=adv.filter(e=>!L.some(w=>normAr(e.desc||'').includes(normAr(w.name))));
     const tS=by.reduce((x,r)=>x+r.s,0),tA=by.reduce((x,r)=>x+r.a,0);
     return `<div class="card"><h2>المرتبات والسلف — ${monthName(MONTH)}</h2><div class="tablewrap"><table><thead><tr><th>العامل</th><th class="n">المرتب</th><th class="n">خد سلف</th><th class="n">الباقي له آخر الشهر</th></tr></thead><tbody>
