@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1797766460'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1797768433'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -122,6 +122,7 @@ body.viewer input,body.viewer textarea{-webkit-user-select:text;user-select:text
     <div class="u"><span id="whoami"></span><button class="btn" id="logoutBtn" type="button">خروج</button></div>
   </header>
   <nav class="tabs" id="tabs"></nav>
+  <div class="noprint" style="padding:8px 12px 0"><div style="position:relative"><input id="gsearch" type="search" placeholder="🔍 دوّر على أي حاجة: اسم، مبلغ، تاريخ (19/12)، مورد، صنف…" autocomplete="off" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid #e3d5c3;font-size:15px"></div></div>
   <main id="view"></main>
 </div>
 <div id="toast" class="hidden"></div>
@@ -379,7 +380,8 @@ $('#logoutBtn').addEventListener('click',()=>{if(CLOUD&&ME){saveQ.then(()=>{ME=n
 document.addEventListener('visibilitychange',()=>{});
 /* ================= app shell ================= */
 const TABS=[["summary","الملخص"],["charts","التحليل"],["closings","التقفيل اليومي"],["expenses","المصروفات"],["incomes","دخل تاني"],["partners","الشركاء والإيجار"],["suppliers","الموردين والأسعار"],["settings","الإعدادات والنسخ الاحتياطي"]];
-function startApp(){
+function bindGSearch(){const g=$('#gsearch');if(!g||g.dataset.b)return;g.dataset.b=1;let tm;g.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>{SQ=g.value;render()},250)})}
+function startApp(){bindGSearch();
   TAB='summary';editClosing=null;editExp=null;MONTH=null;
   $('#login').classList.add('hidden');$('#app').classList.remove('hidden');
   $('#whoami').textContent=ME.name+' · '+ROLES[ME.role];
@@ -407,9 +409,31 @@ function renderTabs(){
 }
 function monthPicker(){return `<div class="field"><label for="mp">الشهر</label><select id="mp">${months().map(m=>`<option value="${m}" ${m===MONTH?'selected':''}>${monthName(m)}</option>`).join('')}</select></div>`}
 function bindMonth(){const e=$('#mp');if(e)e.onchange=()=>{MONTH=e.value;render()}}
+let SQ='';
+function viewSearch(){
+  const RQ=normDigits(SQ.trim());const q=normAr(RQ);const dm=q.match(/^(\d{1,2})\/(\d{1,2})$/);const nq=num(RQ);
+  const hit=(txt,amt,date)=>{if(dm){const d=String(date||'');return +d.slice(8,10)===+dm[1]&&+d.slice(5,7)===+dm[2]}if(nq&&/^[\d.,]+$/.test(RQ)&&amt!=null&&Math.abs(num(amt)-nq)<1)return true;return normAr(normDigits(txt||'')).includes(q)};
+  const ex=DB.expenses.filter(e=>hit([e.desc,e.cat,e.notes,e.pay].join(' '),e.amount,e.date)).sort(byDate).reverse();
+  const cl=DB.closings.filter(c=>hit(c.notes,closingTotal(c),c.date)||(nq&&/^[\d.,]+$/.test(RQ)&&['cash','visa','keeta','talabat','safe','baladi','fino','grocery'].some(k=>Math.abs(num(c[k])-nq)<1))).sort(byDate).reverse();
+  const su=(DB.suppliers||[]).filter(s=>hit([s.name,s.phones,s.spec,s.items,s.notes].join(' ')));
+  const pr=(DB.prices||[]).filter(p=>hit([p.item,p.supplier,p.inv].join(' '),p.incl,p.date)).sort(byDate).reverse().slice(0,40);
+  const inc=(DB.incomes||[]).filter(i=>hit([i.desc,i.cat,i.notes].join(' '),i.amount,i.date));
+  const n=ex.length+cl.length+su.length+pr.length+inc.length;
+  const sec=(title,rows)=>rows?`<div class="card"><h2>${title}</h2><div class="tablewrap"><table><tbody>${rows}</tbody></table></div></div>`:'';
+  return `<div class="card"><b>نتايج «${esc(SQ)}»: ${n}</b> <button class="iconbtn" type="button" id="s_clear">رجوع</button>${ex.length?` <span class="note">· مجموع المصروفات اللي طلعت: <b>${fmt(ex.reduce((s,e)=>s+num(e.amount),0))}</b></span>`:''}</div>
+  ${sec('المصروفات ('+ex.length+')',ex.map(e=>`<tr data-sgo="expenses" data-sd="${e.date}"><td>${dd(e.date)}/${e.date.slice(2,4)}</td><td>${esc(e.desc)}<div class="note">${esc(e.cat)} · ${esc(e.pay)}</div></td><td class="n"><b>${fmt(e.amount)}</b></td></tr>`).join(''))}
+  ${sec('اليوميات ('+cl.length+')',cl.map(c=>`<tr data-sgo="closings" data-sd="${c.date}"><td>${dd(c.date)}/${c.date.slice(2,4)}</td><td>إجمالي ${fmt(closingTotal(c))} · خزنة ${fmt(c.safe)}<div class="note">${esc(c.notes||'')}</div></td></tr>`).join(''))}
+  ${sec('دخل تاني ('+inc.length+')',inc.map(i=>`<tr data-sgo="incomes" data-sd="${i.date}"><td>${dd(i.date)}</td><td>${esc(i.desc||i.cat)}</td><td class="n">${fmt(i.amount)}</td></tr>`).join(''))}
+  ${sec('الموردين ('+su.length+')',su.map(s=>`<tr data-sgo="suppliers"><td><b>${esc(s.name)}</b><div class="note">${esc(s.spec||'')}</div></td><td dir="ltr" style="text-align:right">${esc(s.phones||'')}</td></tr>`).join(''))}
+  ${sec('الأسعار ('+pr.length+')',pr.map(p=>`<tr data-sgo="suppliers"><td>${dd(p.date)}</td><td>${esc(p.item)}<div class="note">${esc(p.supplier)}</div></td><td class="n">${fmt(p.incl)}</td></tr>`).join(''))}
+  ${n?'':'<p class="note">مفيش نتايج — جرّب كلمة تانية أو جزء من الاسم.</p>'}`;
+}
 function render(){
   $('#monthLabel').textContent=monthName(MONTH);
   const v=$('#view');
+  if(SQ.trim()){v.innerHTML=viewSearch();const cb=$('#s_clear');if(cb)cb.onclick=()=>{SQ='';$('#gsearch').value='';render()};
+    document.querySelectorAll('[data-sgo]').forEach(r=>{r.style.cursor='pointer';r.onclick=()=>{TAB=r.dataset.sgo;if(r.dataset.sd)MONTH=monthOf(r.dataset.sd);SQ='';$('#gsearch').value='';render();scrollTo(0,0)}});
+    if(typeof bump==='function'){} return}
   if(TAB==='summary')v.innerHTML=viewSummary();
   else if(TAB==='closings')v.innerHTML=viewClosings();
   else if(TAB==='expenses')v.innerHTML=viewExpenses();
