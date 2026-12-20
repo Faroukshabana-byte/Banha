@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1797704577'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1797748947'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -627,7 +627,15 @@ function viewCharts(){
   return `<div class="card"><div class="toolbar">${monthPicker()}</div><p>أعلى يوم: <b>${dd(best.date)}</b> (${f0(closingTotal(best))}) · أقل يوم: <b>${dd(worst.date)}</b> (${f0(closingTotal(worst))}) · المتوسط: <b>${f0(tot.reduce((a,b)=>a+b,0)/tot.length)}</b></p></div>
   ${stackChart('المبيعات اليومية حسب طريقة الدفع',d,[{n:'كاش',v:cl.map(c=>c.cash)},{n:'فيزا',v:cl.map(c=>c.visa)},{n:'كيتا',v:cl.map(c=>c.keeta)},{n:'طلبات/نون',v:cl.map(c=>c.talabat)}])}
   ${stackChart('المبيعات اليومية حسب الصنف',d,[{n:'بلدي',v:cl.map(c=>c.baladi)},{n:'فينو',v:cl.map(c=>c.fino)},{n:'بقالة',v:cl.map(c=>c.grocery)},{n:'عرض',v:cl.map(c=>c.offer||0)}])}
-  ${changeChart(d,tot)}`;
+  ${changeChart(d,tot)}
+  ${(()=>{const VS=(DB.settings||{}).visaSett||{};const rows=cl.filter(c=>VS[c.date]!=null);if(!rows.length)return '';
+    let cs=0,cb=0;const tr=rows.map(c=>{cs+=num(c.visa);cb+=num(VS[c.date]);const cut=cs-cb;return `<tr><td>${dd(c.date)}</td><td class="n">${fmt(c.visa)}</td><td class="n">${fmt(VS[c.date])}</td><td class="n">${fmt(cs)}</td><td class="n">${fmt(cb)}</td><td class="n"><b>${fmt(cut)}</b></td><td class="n">${cs?(cut/cs*100).toFixed(1)+'%':''}</td></tr>`}).join('');
+    const last=rows[rows.length-1];
+    return `<div class="card"><h2>خصومات البنك على الفيزا</h2>
+    <p class="note">كل 100 درهم فيزا بينزل منهم في البنك حوالي 98 — الفرق عمولة الماكينة. الماكينة مش بتقفل يومها الساعة 12 زي اليومية، فالأيام لوحدها بتتلخبط (يوم أكتر ويوم أقل) — عشان كده بص على <b>«من أول الشهر»</b>: ده الخصم الحقيقي.</p>
+    <div class="kpis" style="margin:8px 0"><div class="kpi main"><div class="l">اتخصم من أول الشهر لحد ${dd(last.date)}</div><div class="v">${fmt(cs-cb)}</div><div class="s">${cs?((cs-cb)/cs*100).toFixed(1):0}% من ${fmt(cs)} فيزا · حوالي ${fmt((cs-cb)/rows.length)} في اليوم</div></div></div>
+    <div class="tablewrap"><table><thead><tr><th rowspan="2">اليوم</th><th colspan="2">اليوم ده</th><th colspan="4">من أول الشهر لحد اليوم ده</th></tr><tr><th class="n">فيزا اليومية</th><th class="n">نزل البنك</th><th class="n">بعنا فيزا</th><th class="n">نزل البنك</th><th class="n">اتخصم</th><th class="n">النسبة</th></tr></thead><tbody>${tr}</tbody></table></div>
+    <p class="note">بيتحدّث مع كل كشف حساب. ${esc(((DB.settings||{}).visaSettNote)||'')}</p></div>`})()}`;
 }
 
 /* ================= SUPPLIERS & PRICES ================= */
