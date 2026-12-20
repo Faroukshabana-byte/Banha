@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1797772879'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1797797992'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -469,7 +469,7 @@ function alertsList(c){
   const A=[],S=DB.settings||{},M=MONTH,td=today();const add=(lvl,key,title,cause,go,date)=>A.push({lvl,key,title,cause,go,date});
   const cl=DB.closings.filter(x=>monthOf(x.date)===M).sort(byDate);
   cl.forEach(x=>{const sc=safeCheck(x);if(sc&&Math.abs(sc.diff)>1)add('r','safe'+x.date+'|'+sc.diff.toFixed(2),`الخزنة يوم ${dd(x.date)} فيها فرق ${fmt(sc.diff)}`,'غالباً مصروف كاش متسجلش، أو رقم الخزنة اتكتب غلط في اليومية','closings',x.date);
-    const secs=num(x.baladi)+num(x.fino)+num(x.grocery)+num(x.offer);if(secs&&Math.abs(secs-closingTotal(x))>1)add('r','tot'+x.date+'|'+(secs-closingTotal(x)),`يومية ${dd(x.date)}: الإجمالي ${fmt(closingTotal(x))} والأقسام ${fmt(secs)}`,num(x.offer)&&Math.abs(Math.abs(secs-closingTotal(x))-num(x.offer))<1?`غالباً العرض (${fmt(x.offer)}) اتحسب مرتين — جوه الأقسام ومتكتب لوحده كمان`:'رقم في الأقسام أو في طرق الدفع مكتوب غلط','closings',x.date)});
+    const secs0=num(x.baladi)+num(x.fino)+num(x.grocery),secs=secs0+num(x.offer);if(secs&&Math.abs(secs-closingTotal(x))>1&&Math.abs(secs0-closingTotal(x))>1)add('r','tot'+x.date+'|'+(secs-closingTotal(x)),`يومية ${dd(x.date)}: الإجمالي ${fmt(closingTotal(x))} والأقسام ${fmt(secs)}`,num(x.offer)&&Math.abs(Math.abs(secs-closingTotal(x))-num(x.offer))<1?`غالباً العرض (${fmt(x.offer)}) اتحسب مرتين — جوه الأقسام ومتكتب لوحده كمان`:'رقم في الأقسام أو في طرق الدفع مكتوب غلط','closings',x.date)});
   if(cl.length){const end=M===monthOf(td)?td:new Date(+M.slice(0,4),+M.slice(5,7),0).toISOString().slice(0,10);const have=new Set(cl.map(x=>x.date));const miss=[];
     for(let d=new Date(cl[0].date+'T00:00:00');;d.setDate(d.getDate()+1)){const s=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(s>=end)break;if(!have.has(s))miss.push(s)}
     if(miss.length)add('o','miss|'+miss.join(','),`يومية ناقصة: ${miss.map(dd).join('، ')}`,'التقفيل متسجلش — الزق رسالة التقفيل أو ابعتها لـ Claude','closings')}
@@ -488,6 +488,11 @@ function alertsList(c){
     if(m.bank&&have<salLeft)add('r','money1|'+Math.round(have),`الفلوس الموجودة ${fmt(have)} أقل من باقي المرتبات ${fmt(salLeft)}`,'مش هتكفي مرتبات آخر الشهر لو مدخلش فلوس جديدة','summary');
     else if(m.bank&&rent&&have<salLeft+rent)add('r','money2|'+Math.round(have),`ناقص ${fmt(salLeft+rent-have)} عشان المرتبات + الإيجار`,`موجود ${fmt(have)} · محتاجين ${fmt(salLeft)} مرتبات + ${fmt(rent)} إيجار يوم ${F.nextDate?dd(F.nextDate):''}`,'partners')}catch(e){}
   (S.partners||[]).forEach(p=>{const tk=partnerTaken(M,p),sh=c.profit/3;if(tk>sh+0.01)add('b','part'+p+'|'+Math.round(tk),`${esc(p)} سحب ${fmt(tk)} أكتر من تلت ربح الشغل (${fmt(sh)})`,'تلت ربح الشغل لحد دلوقتي — قبل المرتبات والإيجار','partners')});
+  {const AS=(S.appSett||[]).filter(x=>x.forMonth===M);const sold=cl.reduce((s,x)=>s+num(x.keeta)+num(x.talabat),0),got=AS.reduce((s,x)=>s+num(x.amount),0);
+   if(sold>0&&cl.length>=10&&got/sold<0.6)add('o','apps|'+Math.round(sold)+'|'+Math.round(got),`التطبيقات: بعنا ${fmt(sold)} ونزل ${fmt(got)} بس (${(got/sold*100).toFixed(0)}%)`,`فاضل ${fmt(sold-got)} لسه منزلش أو اتخصم عمولة — راجع تسويات كيتا وطلبات في أبلكيشن التاجر`,'charts');
+   ['keeta','talabat'].forEach(k=>{const nm=k==='keeta'?'كيتا':'طلبات';let run=[];const flush=()=>{if(run.length>=2)add('o','zero'+k+run.join(','),`مفيش مبيعات ${nm} ${run.length} أيام ورا بعض (${run.map(dd).join('، ')})`,`اتأكد إن ${nm} شغال ومش مقفول أو فيه مشكلة في الأبلكيشن`,'charts');run=[]};cl.forEach(x=>{if(!num(x[k]))run.push(x.date);else flush()});flush()});
+   const avg=k=>cl.length?cl.reduce((s,x)=>s+num(x[k]),0)/cl.length:0;const last=cl[cl.length-1];
+   if(last&&cl.length>=7&&avg('keeta')>0&&num(last.keeta)<avg('keeta')*0.4)add('b','lowk'+last.date,`مبيعات كيتا يوم ${dd(last.date)} (${fmt(last.keeta)}) أقل من نص المتوسط (${fmt(avg('keeta'))})`,'لو اتكرر، شوف التقييم أو المنيو على كيتا','charts')}
   (DB.staff||[]).forEach(s=>(s.docs||[]).forEach(d=>{if(!d.expiry)return;const n=daysLeft(d.expiry);if(n<=30)add(n<=14?'r':'o','exp'+s.name+d.type+d.expiry,`${esc(d.type)} ${esc(s.name)} ${n<0?'منتهية':'هتنتهي'} يوم ${d.expiry.split('-').reverse().join('/')}`,n<0?`منتهية من ${-n} يوم — لازم تتجدد`:`فاضل ${n} يوم — ابدأ في التجديد`,'staff')}));
   const D=S.dismissed||{};return A.filter(a=>!D[a.key]);
 }
@@ -691,15 +696,23 @@ function changeChart(days,tot){
     g+=`<text x="${L+j*bw+bw/2}" y="${H-B+16}" text-anchor="middle" font-size="10" fill="#7a6a5c">${dd(d)}</text>`});
   return `<div class="card"><h2>الفرق عن اليوم اللي قبله</h2><p class="note">أخضر = بعنا أكتر من اليوم اللي قبله · أحمر = أقل</p><div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;direction:ltr" direction="ltr">${g}</svg></div></div>`;
 }
+function wasteOf(n){n=normDigits(String(n||'')).replace(/·/g,'+');const R={l:0,b:0,tr:0,f:0,p:0};
+  n.split('+').forEach(p=>{p=p.trim();const m=p.match(/^(\d+(?:\.\d+)?)?\s*(.*)$/);const q=m&&m[1]?parseFloat(m[1]):1,s=m?m[2]:p;
+    if(/درهم/.test(s))return;
+    if(/رغيف\s*هالك/.test(s))R.l+=q;else if(/كيس.*بايت/.test(s))R.b+=q;else if(/طاولة\s*عجين/.test(s))R.tr+=q;else if(/كيس\s*أكل|كيس\s*اكل/.test(s))R.f+=q;else if(/عم\s*(فاروق|ضياء|خالد)/.test(s))R.p+=q});
+  return R}
 function viewCharts(){
   const cl=DB.closings.filter(c=>monthOf(c.date)===MONTH).sort(byDate);
   if(!cl.length)return `<div class="card"><div class="toolbar">${monthPicker()}</div><p class="note">مفيش تقفيلات في الشهر ده</p></div>`;
   const d=cl.map(c=>c.date),tot=cl.map(closingTotal);
   const best=cl[tot.indexOf(Math.max(...tot))],worst=cl[tot.indexOf(Math.min(...tot))];
-  return `<div class="card"><div class="toolbar">${monthPicker()}</div><p>أعلى يوم: <b>${dd(best.date)}</b> (${f0(closingTotal(best))}) · أقل يوم: <b>${dd(worst.date)}</b> (${f0(closingTotal(worst))}) · المتوسط: <b>${f0(tot.reduce((a,b)=>a+b,0)/tot.length)}</b></p></div>
+  return `<div class="card noprint" style="position:sticky;top:0;z-index:5"><div style="display:flex;gap:6px;flex-wrap:wrap"><a class="btn sec" href="#an-sales">📊 المبيعات</a><a class="btn sec" href="#an-cuts">💳 الخصومات</a><a class="btn sec" href="#an-waste">🍞 الهالك</a></div></div>
+  <h2 id="an-sales" style="margin:14px 4px 6px">📊 المبيعات</h2>
+  <div class="card"><div class="toolbar">${monthPicker()}</div><p>أعلى يوم: <b>${dd(best.date)}</b> (${f0(closingTotal(best))}) · أقل يوم: <b>${dd(worst.date)}</b> (${f0(closingTotal(worst))}) · المتوسط: <b>${f0(tot.reduce((a,b)=>a+b,0)/tot.length)}</b></p></div>
   ${stackChart('المبيعات اليومية حسب طريقة الدفع',d,[{n:'كاش',v:cl.map(c=>c.cash)},{n:'فيزا',v:cl.map(c=>c.visa)},{n:'كيتا',v:cl.map(c=>c.keeta)},{n:'طلبات/نون',v:cl.map(c=>c.talabat)}])}
   ${stackChart('المبيعات اليومية حسب الصنف',d,[{n:'بلدي',v:cl.map(c=>c.baladi)},{n:'فينو',v:cl.map(c=>c.fino)},{n:'بقالة',v:cl.map(c=>c.grocery)},{n:'عرض',v:cl.map(c=>c.offer||0)}])}
   ${changeChart(d,tot)}
+  <h2 id="an-cuts" style="margin:14px 4px 6px">💳 الخصومات: البنك والتطبيقات</h2>
   ${(()=>{const VS=(DB.settings||{}).visaSett||{};const rows=cl.filter(c=>VS[c.date]!=null);if(!rows.length)return '';
     let cs=0,cb=0;const tr=rows.map(c=>{cs+=num(c.visa);cb+=num(VS[c.date]);const cut=cs-cb;return `<tr><td>${dd(c.date)}</td><td class="n">${fmt(c.visa)}</td><td class="n">${fmt(VS[c.date])}</td><td class="n">${fmt(cs)}</td><td class="n">${fmt(cb)}</td><td class="n"><b>${fmt(cut)}</b></td><td class="n">${cs?(cut/cs*100).toFixed(1)+'%':''}</td></tr>`}).join('');
     const last=rows[rows.length-1];
@@ -707,7 +720,25 @@ function viewCharts(){
     <p class="note">كل 100 درهم فيزا بينزل منهم في البنك حوالي 98 — الفرق عمولة الماكينة. الماكينة مش بتقفل يومها الساعة 12 زي اليومية، فالأيام لوحدها بتتلخبط (يوم أكتر ويوم أقل) — عشان كده بص على <b>«من أول الشهر»</b>: ده الخصم الحقيقي.</p>
     <div class="kpis" style="margin:8px 0"><div class="kpi main"><div class="l">اتخصم من أول الشهر لحد ${dd(last.date)}</div><div class="v">${fmt(cs-cb)}</div><div class="s">${cs?((cs-cb)/cs*100).toFixed(1):0}% من ${fmt(cs)} فيزا · حوالي ${fmt((cs-cb)/rows.length)} في اليوم</div></div></div>
     <div class="tablewrap"><table><thead><tr><th rowspan="2">اليوم</th><th colspan="2">اليوم ده</th><th colspan="4">من أول الشهر لحد اليوم ده</th></tr><tr><th class="n">فيزا اليومية</th><th class="n">نزل البنك</th><th class="n">بعنا فيزا</th><th class="n">نزل البنك</th><th class="n">اتخصم</th><th class="n">النسبة</th></tr></thead><tbody>${tr}</tbody></table></div>
-    <p class="note">بيتحدّث مع كل كشف حساب. ${esc(((DB.settings||{}).visaSettNote)||'')}</p></div>`})()}`;
+    <p class="note">بيتحدّث مع كل كشف حساب. ${esc(((DB.settings||{}).visaSettNote)||'')}</p></div>`})()}
+  ${(()=>{const AS=((DB.settings||{}).appSett||[]).filter(x=>x.forMonth===MONTH);const ks=cl.reduce((s,c)=>s+num(c.keeta),0),ts=cl.reduce((s,c)=>s+num(c.talabat),0),sold=ks+ts,got=AS.reduce((s,x)=>s+num(x.amount),0);
+    return `<div class="card"><h2>كيتا وطلبات: بعنا كام ونزل كام</h2>
+    <p class="note">لما زبون يطلب بـ 100 من التطبيق، التطبيق مش بيدفعلنا على طول — بيجمّع ويحوّل كل كام يوم بعد ما يخصم عمولته.</p>
+    <div class="tablewrap"><table><tbody>
+    <tr><td>بعنا على كيتا</td><td class="n">${fmt(ks)}</td></tr><tr><td>بعنا على طلبات/نون</td><td class="n">${fmt(ts)}</td></tr>
+    <tr><td><b>إجمالي مبيعات التطبيقات</b></td><td class="n"><b>${fmt(sold)}</b></td></tr>
+    ${AS.map(x=>`<tr><td>نزل في البنك من ${esc(x.app)} ${x.date?'('+dd(x.date)+')':''}</td><td class="n">${fmt(x.amount)}</td></tr>`).join('')}
+    <tr><td><b>نزل لحد دلوقتي</b></td><td class="n"><b>${fmt(got)}</b></td></tr>
+    <tr><td><b>لسه منزلش أو اتخصم عمولة</b></td><td class="n neg"><b>${fmt(sold-got)}</b></td></tr></tbody></table></div>
+    <p class="note">${sold?`نزل لحد دلوقتي ${(got/sold*100).toFixed(0)}% من مبيعات التطبيقات. `:''}العمولة الحقيقية هتبان لما التطبيقات تحوّل كل فلوس الشهر — بيتحدّث مع كل كشف حساب.</p></div>`})()}
+  <h2 id="an-waste" style="margin:14px 4px 6px">🍞 الهالك</h2>
+  ${(()=>{const W=cl.map(c=>({d:c.date,...wasteOf(c.notes)}));const T=W.reduce((s,w)=>({l:s.l+w.l,b:s.b+w.b,tr:s.tr+w.tr,f:s.f+w.f,p:s.p+w.p}),{l:0,b:0,tr:0,f:0,p:0});
+    const val=w=>w.l*5/7+w.b*5;const tv=val(T);const big=W.slice().sort((a,b)=>val(b)-val(a)).filter(w=>val(w)>0).slice(0,3);
+    return `<div class="card"><div class="kpis" style="margin:0"><div class="kpi main"><div class="l">الهالك في ${monthName(MONTH)}</div><div class="v">${fmt(tv)}</div><div class="s">${T.l} رغيف + ${T.b} كيس بايت${T.tr?` + ${T.tr} طاولة عجين`:''} · بسعر البيع (7 أرغفة بـ 5 درهم)</div></div>
+    <div class="kpi"><div class="l">أكل العمال</div><div class="v">${T.f} كيس</div><div class="s">≈ ${fmt(T.f*5)}</div></div><div class="kpi"><div class="l">للشركاء</div><div class="v">${T.p} كيس</div><div class="s">≈ ${fmt(T.p*5)}</div></div></div>
+    ${big.length?`<p style="margin-top:8px">أكبر أيام هالك: ${big.map(w=>`<b>${dd(w.d)}</b> (${fmt(val(w))})`).join(' · ')}</p>`:''}
+    <div class="tablewrap"><table><thead><tr><th>اليوم</th><th class="n">رغيف هالك</th><th class="n">كيس بايت</th><th class="n">طاولة عجين</th><th class="n">بالفلوس</th></tr></thead><tbody>${W.filter(w=>w.l||w.b||w.tr).map(w=>`<tr><td>${dd(w.d)}</td><td class="n">${w.l||''}</td><td class="n">${w.b||''}</td><td class="n">${w.tr||''}</td><td class="n">${fmt(val(w))}</td></tr>`).join('')}</tbody></table></div>
+    <p class="note">متحسب من «نقص البلدي» في كل يومية. الطاولة العجين مش محسوبة بالفلوس. أكياس كيتا وطلبات والعرض والتوم والبصل مش هالك.</p></div>`})()}`;
 }
 
 
