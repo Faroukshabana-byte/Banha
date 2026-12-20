@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1797797992'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1797798763'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -696,10 +696,11 @@ function changeChart(days,tot){
     g+=`<text x="${L+j*bw+bw/2}" y="${H-B+16}" text-anchor="middle" font-size="10" fill="#7a6a5c">${dd(d)}</text>`});
   return `<div class="card"><h2>الفرق عن اليوم اللي قبله</h2><p class="note">أخضر = بعنا أكتر من اليوم اللي قبله · أحمر = أقل</p><div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;direction:ltr" direction="ltr">${g}</svg></div></div>`;
 }
-function wasteOf(n){n=normDigits(String(n||'')).replace(/·/g,'+');const R={l:0,b:0,tr:0,f:0,p:0};
-  n.split('+').forEach(p=>{p=p.trim();const m=p.match(/^(\d+(?:\.\d+)?)?\s*(.*)$/);const q=m&&m[1]?parseFloat(m[1]):1,s=m?m[2]:p;
-    if(/درهم/.test(s))return;
-    if(/رغيف\s*هالك/.test(s))R.l+=q;else if(/كيس.*بايت/.test(s))R.b+=q;else if(/طاولة\s*عجين/.test(s))R.tr+=q;else if(/كيس\s*أكل|كيس\s*اكل/.test(s))R.f+=q;else if(/عم\s*(فاروق|ضياء|خالد)/.test(s))R.p+=q});
+function wasteOf(n){n=normDigits(String(n||'')).replace(/·/g,'+');const R={l:0,b:0,bw:0,tr:0,f:0,p:0,pv:0};
+  n.split('+').forEach(seg=>{seg=seg.trim();if(/درهم/.test(seg))return;const partner=/عم\s*(فاروق|ضياء|خالد)/.test(seg);
+    seg.split(/\s+و(?=\d)/).forEach(p=>{p=p.trim();const m=p.match(/^(\d+(?:\.\d+)?)?\s*(.*)$/);const q=m&&m[1]?parseFloat(m[1]):1,s=m?m[2]:p;const ww=/حبة\s*كاملة|حبه\s*كامله/.test(s);
+      if(partner){R.p+=q;R.pv+=q*(ww?10:5);return}
+      if(/رغيف\s*هالك/.test(s))R.l+=q;else if(/كيس.*بايت/.test(s)){if(ww)R.bw+=q;else R.b+=q}else if(/طاولة\s*عجين/.test(s))R.tr+=q;else if(/كيس\s*(أكل|اكل)/.test(s))R.f+=q})});
   return R}
 function viewCharts(){
   const cl=DB.closings.filter(c=>monthOf(c.date)===MONTH).sort(byDate);
@@ -732,12 +733,12 @@ function viewCharts(){
     <tr><td><b>لسه منزلش أو اتخصم عمولة</b></td><td class="n neg"><b>${fmt(sold-got)}</b></td></tr></tbody></table></div>
     <p class="note">${sold?`نزل لحد دلوقتي ${(got/sold*100).toFixed(0)}% من مبيعات التطبيقات. `:''}العمولة الحقيقية هتبان لما التطبيقات تحوّل كل فلوس الشهر — بيتحدّث مع كل كشف حساب.</p></div>`})()}
   <h2 id="an-waste" style="margin:14px 4px 6px">🍞 الهالك</h2>
-  ${(()=>{const W=cl.map(c=>({d:c.date,...wasteOf(c.notes)}));const T=W.reduce((s,w)=>({l:s.l+w.l,b:s.b+w.b,tr:s.tr+w.tr,f:s.f+w.f,p:s.p+w.p}),{l:0,b:0,tr:0,f:0,p:0});
-    const val=w=>w.l*5/7+w.b*5;const tv=val(T);const big=W.slice().sort((a,b)=>val(b)-val(a)).filter(w=>val(w)>0).slice(0,3);
-    return `<div class="card"><div class="kpis" style="margin:0"><div class="kpi main"><div class="l">الهالك في ${monthName(MONTH)}</div><div class="v">${fmt(tv)}</div><div class="s">${T.l} رغيف + ${T.b} كيس بايت${T.tr?` + ${T.tr} طاولة عجين`:''} · بسعر البيع (7 أرغفة بـ 5 درهم)</div></div>
-    <div class="kpi"><div class="l">أكل العمال</div><div class="v">${T.f} كيس</div><div class="s">≈ ${fmt(T.f*5)}</div></div><div class="kpi"><div class="l">للشركاء</div><div class="v">${T.p} كيس</div><div class="s">≈ ${fmt(T.p*5)}</div></div></div>
+  ${(()=>{const W=cl.map(c=>({d:c.date,...wasteOf(c.notes)}));const T=W.reduce((s,w)=>({l:s.l+w.l,b:s.b+w.b,bw:s.bw+w.bw,tr:s.tr+w.tr,f:s.f+w.f,p:s.p+w.p,pv:s.pv+w.pv}),{l:0,b:0,bw:0,tr:0,f:0,p:0,pv:0});
+    const val=w=>w.l*5/7+w.b*5+w.bw*10;const tv=val(T);const big=W.slice().sort((a,b)=>val(b)-val(a)).filter(w=>val(w)>0).slice(0,3);
+    return `<div class="card"><div class="kpis" style="margin:0"><div class="kpi main"><div class="l">الهالك في ${monthName(MONTH)}</div><div class="v">${fmt(tv)}</div><div class="s">${T.l} رغيف + ${T.b} كيس عادي بايت + ${T.bw} كيس حبة كاملة بايت${T.tr?` + ${T.tr} طاولة عجين`:''} · بسعر البيع (العادي 7 أرغفة بـ 5 · الحبة الكاملة 10 بـ 10)</div></div>
+    <div class="kpi"><div class="l">أكل العمال</div><div class="v">${T.f} كيس</div><div class="s">≈ ${fmt(T.f*5)}</div></div><div class="kpi"><div class="l">للشركاء</div><div class="v">${T.p} كيس</div><div class="s">≈ ${fmt(T.pv)}</div></div></div>
     ${big.length?`<p style="margin-top:8px">أكبر أيام هالك: ${big.map(w=>`<b>${dd(w.d)}</b> (${fmt(val(w))})`).join(' · ')}</p>`:''}
-    <div class="tablewrap"><table><thead><tr><th>اليوم</th><th class="n">رغيف هالك</th><th class="n">كيس بايت</th><th class="n">طاولة عجين</th><th class="n">بالفلوس</th></tr></thead><tbody>${W.filter(w=>w.l||w.b||w.tr).map(w=>`<tr><td>${dd(w.d)}</td><td class="n">${w.l||''}</td><td class="n">${w.b||''}</td><td class="n">${w.tr||''}</td><td class="n">${fmt(val(w))}</td></tr>`).join('')}</tbody></table></div>
+    <div class="tablewrap"><table><thead><tr><th>اليوم</th><th class="n">رغيف هالك</th><th class="n">كيس عادي بايت</th><th class="n">كيس حبة كاملة بايت</th><th class="n">طاولة عجين</th><th class="n">بالفلوس</th></tr></thead><tbody>${W.filter(w=>w.l||w.b||w.bw||w.tr).map(w=>`<tr><td>${dd(w.d)}</td><td class="n">${w.l||''}</td><td class="n">${w.b||''}</td><td class="n">${w.bw||''}</td><td class="n">${w.tr||''}</td><td class="n">${fmt(val(w))}</td></tr>`).join('')}</tbody></table></div>
     <p class="note">متحسب من «نقص البلدي» في كل يومية. الطاولة العجين مش محسوبة بالفلوس. أكياس كيتا وطلبات والعرض والتوم والبصل مش هالك.</p></div>`})()}`;
 }
 
