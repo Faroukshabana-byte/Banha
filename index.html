@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1797766022'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1797766460'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -423,6 +423,7 @@ function render(){
   if(TAB==='expenses')bindExpenses();
   if(TAB==='incomes')bindIncomes();
   if(TAB==='suppliers')bindSuppliers();
+  if(TAB==='summary')bindAlerts();
   if(TAB==='settings')bindSettings();
 }
 
@@ -439,35 +440,44 @@ function moneyNow(){
 
 /* ================= ALERTS (admin only) ================= */
 function alertsList(c){
-  const A=[],S=DB.settings||{},M=MONTH,td=today();
+  const A=[],S=DB.settings||{},M=MONTH,td=today();const add=(lvl,key,title,cause,go,date)=>A.push({lvl,key,title,cause,go,date});
   const cl=DB.closings.filter(x=>monthOf(x.date)===M).sort(byDate);
-  // 1+2 closings
-  cl.forEach(x=>{const sc=safeCheck(x);if(sc&&Math.abs(sc.diff)>1)A.push(`الخزنة يوم ${dd(x.date)} مش مظبوطة — فرق ${fmt(sc.diff)}`);
-    const secs=num(x.baladi)+num(x.fino)+num(x.grocery)+num(x.offer);if(secs&&Math.abs(secs-closingTotal(x))>1)A.push(`يومية ${dd(x.date)}: الإجمالي ${fmt(closingTotal(x))} مش زي مجموع الأقسام ${fmt(secs)}`)});
-  // 4 missing days
+  cl.forEach(x=>{const sc=safeCheck(x);if(sc&&Math.abs(sc.diff)>1)add('r','safe'+x.date+'|'+sc.diff.toFixed(2),`الخزنة يوم ${dd(x.date)} فيها فرق ${fmt(sc.diff)}`,'غالباً مصروف كاش متسجلش، أو رقم الخزنة اتكتب غلط في اليومية','closings',x.date);
+    const secs=num(x.baladi)+num(x.fino)+num(x.grocery)+num(x.offer);if(secs&&Math.abs(secs-closingTotal(x))>1)add('r','tot'+x.date+'|'+(secs-closingTotal(x)),`يومية ${dd(x.date)}: الإجمالي ${fmt(closingTotal(x))} والأقسام ${fmt(secs)}`,num(x.offer)&&Math.abs(Math.abs(secs-closingTotal(x))-num(x.offer))<1?`غالباً العرض (${fmt(x.offer)}) اتحسب مرتين — جوه الأقسام ومتكتب لوحده كمان`:'رقم في الأقسام أو في طرق الدفع مكتوب غلط','closings',x.date)});
   if(cl.length){const end=M===monthOf(td)?td:new Date(+M.slice(0,4),+M.slice(5,7),0).toISOString().slice(0,10);const have=new Set(cl.map(x=>x.date));const miss=[];
-    for(let d=new Date(cl[0].date+'T00:00:00');;d.setDate(d.getDate()+1)){const s=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(s>=end)break;if(!have.has(s))miss.push(dd(s))}
-    if(miss.length)A.push(`يومية ناقصة: ${miss.join('، ')}`)}
-  // 3 duplicates
-  const ex=DB.expenses.filter(e=>monthOf(e.date)===M&&num(e.amount)>=50).sort(byDate);const seen=new Set();
-  for(let i=0;i<ex.length;i++)for(let j=i+1;j<ex.length;j++){const a=ex[i],b=ex[j];const dd2=Math.abs((new Date(a.date)-new Date(b.date))/864e5);if(dd2>2)continue;
-    if(Math.abs(num(a.amount)-num(b.amount))<=1&&a.cat===b.cat&&a.cat!=='سلف رواتب'&&a.cat!=='مسحوبات الشركاء'){const k=a.id+b.id;if(!seen.has(k)){seen.add(k);A.push(`مصروف شكله متكرر: «${esc(a.desc)}» ${fmt(a.amount)} يوم ${dd(a.date)} و«${esc(b.desc)}» ${fmt(b.amount)} يوم ${dd(b.date)}`)}}}
-  // 5+6 advances
+    for(let d=new Date(cl[0].date+'T00:00:00');;d.setDate(d.getDate()+1)){const s=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(s>=end)break;if(!have.has(s))miss.push(s)}
+    if(miss.length)add('o','miss|'+miss.join(','),`يومية ناقصة: ${miss.map(dd).join('، ')}`,'التقفيل متسجلش — الزق رسالة التقفيل أو ابعتها لـ Claude','closings')}
+  const ex=DB.expenses.filter(e=>monthOf(e.date)===M&&num(e.amount)>=50).sort(byDate);
+  for(let i=0;i<ex.length;i++)for(let j=i+1;j<ex.length;j++){const a=ex[i],b=ex[j];if(Math.abs((new Date(a.date)-new Date(b.date))/864e5)>2)continue;
+    if(Math.abs(num(a.amount)-num(b.amount))<=1&&a.cat===b.cat&&a.cat!=='سلف رواتب'&&a.cat!=='مسحوبات الشركاء')add('r','dup'+a.id+b.id,`مصروف شكله متكرر: ${fmt(a.amount)}`,`«${esc(a.desc)}» يوم ${dd(a.date)} و«${esc(b.desc)}» يوم ${dd(b.date)} — لو هما نفس الفاتورة امسح واحد`,'expenses',a.date)}
   const L=S.salaries||[],adv=DB.expenses.filter(e=>monthOf(e.date)===M&&e.cat==='سلف رواتب');const dim=new Date(+M.slice(0,4),+M.slice(5,7),0).getDate();
-  L.forEach(w=>{const a=adv.filter(e=>normAr(e.desc||'').includes(normAr(w.name))).reduce((s,e)=>s+num(e.amount),0);let sal=num(w.salary);if(w.start&&monthOf(w.start)===M)sal=sal/dim*(dim-(+w.start.slice(8,10))+1);if(a>sal+0.01)A.push(`${esc(w.name)} خد سلف ${fmt(a)} أكتر من مرتبه ${fmt(sal)}`)});
-  adv.filter(e=>!L.some(w=>normAr(e.desc||'').includes(normAr(w.name)))).forEach(e=>A.push(`سلفة مش معروف لمين: «${esc(e.desc)}» ${fmt(e.amount)} يوم ${dd(e.date)} — مش بتتخصم من حد`));
-  // 7 bank pending > 3 days
+  const salOf=w=>{let sal=num(w.salary);if(w.start&&monthOf(w.start)===M)sal=sal/dim*(dim-(+w.start.slice(8,10))+1);return sal};
+  L.forEach(w=>{const a=adv.filter(e=>normAr(e.desc||'').includes(normAr(w.name))).reduce((s,e)=>s+num(e.amount),0);if(a>salOf(w)+0.01)add('r','advmax'+w.name+'|'+a,`${esc(w.name)} خد سلف ${fmt(a)} أكتر من مرتبه ${fmt(salOf(w))}`,'السلف عدّت المرتب — راجع قبل ما تديله تاني','expenses')});
+  adv.filter(e=>!L.some(w=>normAr(e.desc||'').includes(normAr(w.name)))).forEach(e=>add('o','advx'+e.id,`سلفة مش معروف لمين: ${fmt(e.amount)} يوم ${dd(e.date)}`,`مكتوب «${esc(e.desc)}» — اكتب اسم العامل زي ما هو في المرتبات عشان تتخصم منه`,'expenses',e.date));
   const B=S.bank;if(B&&B.date){const pend=new Set(B.pending||[]);const old=DB.expenses.filter(e=>e.pay!=='كاش'&&num(e.amount)>0&&(e.date>B.date||pend.has(e.id))&&(new Date(td)-new Date(e.date))/864e5>3);
-    if(old.length)A.push(`${old.length} مصروف تحويل/بطاقة لسه منزلوش في كشف البنك من أكتر من 3 أيام (${old.slice(0,4).map(e=>esc(e.desc)+' '+f0(e.amount)).join(' · ')}) — ابعت كشف جديد`)}
-  // 8 price up last 7 days
-  try{latestPrices().filter(x=>x.ch>0.001&&(new Date(td)-new Date(x.last.date))/864e5<=7).forEach(x=>A.push(`سعر «${esc(x.item)}» زاد ${fmt(x.ch)} (${x.pct.toFixed(0)}%) من ${esc(x.last.supplier)}`))}catch(e){}
-  // 9 money vs needs
-  try{const m=moneyNow();const have=(m.bank?m.bank.now:0)+(m.safe?m.safe.now:0);const salLeft=L.reduce((s,w)=>{let sal=num(w.salary);if(w.start&&monthOf(w.start)===M)sal=sal/dim*(dim-(+w.start.slice(8,10))+1);const a=adv.filter(e=>normAr(e.desc||'').includes(normAr(w.name))).reduce((x,e)=>x+num(e.amount),0);return s+Math.max(0,sal-a)},0);
-    const F=S.rentFund||{};const rent=num(F.nextAmount);if(m.bank&&have<salLeft)A.push(`الفلوس الموجودة (${fmt(have)}) أقل من باقي المرتبات (${fmt(salLeft)})`);
-    if(m.bank&&rent&&have<salLeft+rent)A.push(`الفلوس الموجودة (${fmt(have)}) أقل من باقي المرتبات + دفعة الإيجار يوم ${F.nextDate?dd(F.nextDate):''} (${fmt(salLeft+rent)}) — ناقص ${fmt(salLeft+rent-have)}`)}catch(e){}
-  // 10 partner over share of actual profit so far
-  (S.partners||[]).forEach(p=>{const tk=partnerTaken(M,p),sh=c.profit/3;if(tk>sh+0.01)A.push(`${esc(p)} سحب ${fmt(tk)} أكتر من تلت ربح الشغل لحد دلوقتي (${fmt(sh)})`)});
-  return A;
+    if(old.length)add('o','bank|'+old.map(e=>e.id).join(','),`${old.length} مصروف بنك لسه منزلش في الكشف من أكتر من 3 أيام`,old.slice(0,4).map(e=>esc(e.desc)+' '+f0(e.amount)).join(' · ')+' — ابعت كشف حساب جديد','settings')}
+  try{latestPrices().filter(x=>x.ch>0.001&&(new Date(td)-new Date(x.last.date))/864e5<=7).forEach(x=>add('b','price'+x.item+x.last.date,`سعر «${esc(x.item)}» زاد ${fmt(x.ch)} (${x.pct.toFixed(0)}%)`,`من ${esc(x.last.supplier)} — كان ${fmt(x.prev.incl)} بقى ${fmt(x.last.incl)}`,'suppliers'))}catch(e){}
+  try{const m=moneyNow();const have=(m.bank?m.bank.now:0)+(m.safe?m.safe.now:0);const salLeft=L.reduce((s,w)=>s+Math.max(0,salOf(w)-adv.filter(e=>normAr(e.desc||'').includes(normAr(w.name))).reduce((x,e)=>x+num(e.amount),0)),0);
+    const F=S.rentFund||{},rent=num(F.nextAmount);
+    if(m.bank&&have<salLeft)add('r','money1|'+Math.round(have),`الفلوس الموجودة ${fmt(have)} أقل من باقي المرتبات ${fmt(salLeft)}`,'مش هتكفي مرتبات آخر الشهر لو مدخلش فلوس جديدة','summary');
+    else if(m.bank&&rent&&have<salLeft+rent)add('r','money2|'+Math.round(have),`ناقص ${fmt(salLeft+rent-have)} عشان المرتبات + الإيجار`,`موجود ${fmt(have)} · محتاجين ${fmt(salLeft)} مرتبات + ${fmt(rent)} إيجار يوم ${F.nextDate?dd(F.nextDate):''}`,'partners')}catch(e){}
+  (S.partners||[]).forEach(p=>{const tk=partnerTaken(M,p),sh=c.profit/3;if(tk>sh+0.01)add('b','part'+p+'|'+Math.round(tk),`${esc(p)} سحب ${fmt(tk)} أكتر من تلت ربح الشغل (${fmt(sh)})`,'تلت ربح الشغل لحد دلوقتي — قبل المرتبات والإيجار','partners')});
+  const D=S.dismissed||{};return A.filter(a=>!D[a.key]);
+}
+function viewAlerts(c){
+  if(!ME||ME.role!=='admin')return '';const A=alertsList(c);if(!A.length)return `<div class="check ok" style="margin-bottom:10px">✓ مفيش تنبيهات</div>`;
+  const L={r:['🔴','عاجل','#C0392B','#FDF1EF'],o:['🟠','محتاج مراجعة','#D35400','#FEF5EC'],b:['🔵','للعلم','#2471A3','#EEF5FB']};
+  const cnt=k=>A.filter(a=>a.lvl===k).length;
+  const head=['r','o','b'].filter(k=>cnt(k)).map(k=>`${L[k][0]} ${cnt(k)} ${L[k][1]}`).join(' · ');
+  return `<details class="card noprint" ${cnt('r')?'open':''} style="border:2px solid ${cnt('r')?'#C0392B':cnt('o')?'#D35400':'#2471A3'}"><summary style="cursor:pointer;font-weight:700;font-size:1.05em">⚠️ تنبيهات: ${head}</summary>
+  ${['r','o','b'].filter(k=>cnt(k)).map(k=>A.filter(a=>a.lvl===k).map(a=>`<div style="border-inline-start:4px solid ${L[k][2]};background:${L[k][3]};border-radius:8px;padding:8px 10px;margin-top:8px">
+   <div style="font-weight:700;color:${L[k][2]}">${L[k][0]} ${a.title}</div><div class="note" style="margin:3px 0 6px">${a.cause}</div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap">${a.go&&a.go!=='summary'?`<button class="iconbtn" type="button" data-ago="${a.go}" data-adate="${a.date||''}">افتح</button>`:''}<button class="iconbtn" type="button" data-adis="${esc(a.key)}">شفته ✓</button></div></div>`).join('')).join('')}
+  </details>`;
+}
+function bindAlerts(){
+  document.querySelectorAll('[data-ago]').forEach(b=>b.onclick=()=>{TAB=b.dataset.ago;if(b.dataset.adate)MONTH=monthOf(b.dataset.adate);render();scrollTo(0,0)});
+  document.querySelectorAll('[data-adis]').forEach(b=>b.onclick=()=>{const S=DB.settings;S.dismissed=S.dismissed||{};S.dismissed[b.dataset.adis]=today();save();render()});
 }
 function viewSummary(){
   const c=calc(MONTH);
@@ -481,8 +491,7 @@ function viewSummary(){
   const prows=P.map(p=>{const t=partnerTaken(MONTH,p);return `<tr><td>${esc(p)}</td><td class="n">${fmt(share)}</td><td class="n">${fmt(t)}</td><td class="n ${share-t>=0?'pos':'neg'}">${fmt(share-t)}</td></tr>`}).join('');
   return `<div class="toolbar noprint">${monthPicker()}<button class="btn sec" type="button" onclick="window.print()">طباعة</button></div>
   ${TAMPER?'<div class="check bad">تنبيه: البيانات المتخزنة اتعدلت من برّه البرنامج. راجعها، أو رجّع آخر نسخة احتياطية سليمة. أول ما تحفظ أي حاجة، البرنامج هيعتمد النسخة الحالية.</div>':''}${backupWarn}
-  ${(()=>{if(!ME||ME.role!=='admin')return '';const A=alertsList(c);if(!A.length)return `<div class="check ok" style="margin-bottom:10px">✓ مفيش تنبيهات</div>`;
-    return `<div class="card" style="border:2px solid #C0392B;background:#FDF1EF"><h2 style="color:#C0392B">⚠️ تنبيهات (${A.length})</h2><ul style="margin:0;padding-inline-start:20px;line-height:1.9">${A.map(x=>`<li>${x}</li>`).join('')}</ul></div>`})()}
+  ${viewAlerts(c)}
   ${(()=>{const N=((DB.settings||{}).privateNotes||{})[MONTH];if(!N||!ME||ME.role!=='admin')return '';
     return `<div class="card" style="border-inline-start:4px solid var(--accent,#B85C38)"><h2>${esc(N.title||'ملخص الشهر')} <span class="tag">ليك إنت بس</span></h2>
     <div class="tablewrap"><table><tbody>${(N.rows||[]).map(r=>`<tr${r[2]?' style="font-weight:700"':''}><td>${esc(r[0])}</td><td class="n">${r[1]===''||r[1]==null?'':fmt(r[1])}</td></tr>`).join('')}</tbody></table></div>
