@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1797799124'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1797843714'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -379,7 +379,7 @@ $('#lr_file').onchange=()=>{const f=$('#lr_file').files[0];if(!f)return;const r=
 $('#logoutBtn').addEventListener('click',()=>{if(CLOUD&&ME){saveQ.then(()=>{ME=null;cloudLogin()});return}lockNow()});
 document.addEventListener('visibilitychange',()=>{});
 /* ================= app shell ================= */
-const TABS=[["summary","الملخص"],["charts","التحليل"],["closings","التقفيل اليومي"],["expenses","المصروفات"],["incomes","دخل تاني"],["partners","الشركاء والإيجار"],["suppliers","الموردين والأسعار"],["staff","العمال"],["settings","الإعدادات والنسخ الاحتياطي"]];
+const TABS=[["summary","الملخص"],["charts","التحليل"],["closings","التقفيل اليومي"],["expenses","المصروفات"],["incomes","دخل تاني"],["partners","الشركاء والإيجار"],["suppliers","الموردين والأسعار"],["staff","العمال"],["ai","💬 اسأل Claude"],["settings","الإعدادات والنسخ الاحتياطي"]];
 function bindGSearch(){const g=$('#gsearch');if(!g||g.dataset.b)return;g.dataset.b=1;let tm;g.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>{SQ=g.value;render()},250)})}
 function startApp(){bindGSearch();
   TAB='summary';editClosing=null;editExp=null;MONTH=null;
@@ -442,6 +442,7 @@ function render(){
   else if(TAB==='charts')v.innerHTML=viewCharts();
   else if(TAB==='suppliers')v.innerHTML=viewSuppliers();
   else if(TAB==='staff')v.innerHTML=viewStaff();
+  else if(TAB==='ai')v.innerHTML=viewAI();
   else v.innerHTML=viewSettings();
   bindMonth();
   if(TAB==='closings'){bindClosings();bindPaste()}
@@ -449,6 +450,7 @@ function render(){
   if(TAB==='incomes')bindIncomes();
   if(TAB==='suppliers')bindSuppliers();
   if(TAB==='staff')bindStaff();
+  if(TAB==='ai')bindAI();
   if(TAB==='summary')bindAlerts();
   if(TAB==='settings')bindSettings();
 }
@@ -769,6 +771,52 @@ function viewStaff(){
      <div style="display:grid;gap:8px;margin-top:8px">${d.front?`<img src="${esc(d.front)}" alt="الوش" style="width:100%;border-radius:10px;border:1px solid #e3d5c3">`:''}${d.back?`<img src="${esc(d.back)}" alt="الضهر" style="width:100%;border-radius:10px;border:1px solid #e3d5c3">`:''}</div></div>`).join(''):''}`}).join('')}</div></div>`;
 }
 function bindStaff(){document.querySelectorAll('[data-staff]').forEach(b=>b.onclick=()=>{STAFF_OPEN=STAFF_OPEN===b.dataset.staff?null:b.dataset.staff;render()})}
+
+
+/* ================= AI CHAT (admin, cloud only) ================= */
+let AIH=[],AIP=[],AIBUSY=false,AIIMG=null,SAMPLE=null,DICT=null;
+function aiCtx(){const S=DB.settings||{};return `النهارده ${today()}. الشهر الحالي ${MONTH}. العمال: ${(S.salaries||[]).map(w=>w.name+' (مرتب '+w.salary+')').join('، ')}. الشركاء: ${(S.partners||[]).join('، ')}. أنواع المصروفات المسموحة: ${CATS.join('، ')}. طرق الدفع: ${PAYS.join('، ')}.`}
+const AI_SYS=`إنت مساعد حسابات مخبز بنها في أبوظبي. صاحب المخبز (فاروق) بيكلمك بالمصري. رد بالمصري، باختصار وبوضوح.
+مهمتك: (1) تسجيل مصروفات من كلامه أو من صورة فاتورة — استخدم أداة propose_expense لكل مصروف، ومتقولش إنه اتسجل: هو بيظهرله كارت ويدوس «سجّل» بنفسه. (2) الرد على أسئلة عن الأرقام — استخدم الأدوات تجيب البيانات، ومتألفش أرقام.
+قواعد: قبل أي propose_expense شغّل find_similar بنفس المبلغ والتاريخ؛ لو فيه حاجة شبهها قوله إنها ممكن تكون متكررة. السلفة تبقى نوع «سلف رواتب» والوصف «سلفة من الراتب — اسم العامل زي ما هو في القايمة». سحب شريك يبقى «مسحوبات الشركاء» والوصف «سحب اسم (شريك)». لو طريقة الدفع أو التاريخ أو النوع مش واضح اسأله قبل ما تقترح. التاريخ بصيغة YYYY-MM-DD. لو قالك «النهارده» استخدم تاريخ النهارده. التقفيل اليومي الكامل قوله يلزقه في صفحة التقفيل اليومي.`;
+function aiTools(){return [
+ {name:'list_expenses',description:'يرجع مصروفات متسجلة (بحد أقصى 60) بفلتر اختياري',inputSchema:{type:'object',properties:{from:{type:'string'},to:{type:'string'},cat:{type:'string'},text:{type:'string'}}},execute:i=>{let r=DB.expenses.filter(e=>(!i.from||e.date>=i.from)&&(!i.to||e.date<=i.to)&&(!i.cat||e.cat===i.cat)&&(!i.text||normAr(e.desc||'').includes(normAr(i.text))));return {count:r.length,total:Math.round(r.reduce((s,e)=>s+num(e.amount),0)*100)/100,rows:r.slice(-60).map(e=>[e.date,e.cat,e.desc,e.amount,e.pay])}}},
+ {name:'month_summary',description:'ملخص شهر: الدخل والمصروفات حسب النوع وربح الشغل والمسحوبات',inputSchema:{type:'object',properties:{month:{type:'string',description:'YYYY-MM'}}},execute:i=>{const m=i.month||MONTH,c=calc(m);const R=x=>Math.round(x*100)/100;const bc={};Object.keys(c.byCat||{}).forEach(k=>bc[k]=R(c.byCat[k]));return {month:m,days:c.days,sales:R(c.sales),extra:R(c.extra),income:R(c.income),expenses:R(c.opExp),profit:R(c.profit),partners:R(c.partners),byCat:bc}}},
+ {name:'closings',description:'اليوميات المتسجلة في شهر',inputSchema:{type:'object',properties:{month:{type:'string'}}},execute:i=>DB.closings.filter(c=>monthOf(c.date)===(i.month||MONTH)).sort(byDate).map(c=>({date:c.date,total:closingTotal(c),cash:c.cash,visa:c.visa,keeta:c.keeta,talabat:c.talabat,baladi:c.baladi,fino:c.fino,grocery:c.grocery,safe:c.safe,notes:c.notes}))},
+ {name:'salaries',description:'المرتبات والسلف والباقي لكل عامل في الشهر الحالي',inputSchema:{type:'object',properties:{}},execute:()=>{const S=DB.settings||{},adv=DB.expenses.filter(e=>monthOf(e.date)===MONTH&&e.cat==='سلف رواتب');return (S.salaries||[]).map(w=>{const s=salaryFor(w,MONTH).s,a=adv.filter(e=>normAr(e.desc||'').includes(normAr(w.name))).reduce((x,e)=>x+num(e.amount),0);return {name:w.name,salary:s,advances:a,left:Math.round((s-a)*100)/100}})}},
+ {name:'money_now',description:'رصيد البنك والخزنة دلوقتي',inputSchema:{type:'object',properties:{}},execute:()=>{const m=moneyNow();return {bank:m.bank&&m.bank.now,safe:m.safe&&m.safe.now}}},
+ {name:'find_similar',description:'يدور على مصروفات بنفس المبلغ تقريباً في خلال يومين من التاريخ',inputSchema:{type:'object',properties:{amount:{type:'number'},date:{type:'string'}},required:['amount']},execute:i=>DB.expenses.filter(e=>Math.abs(num(e.amount)-i.amount)<=1&&(!i.date||Math.abs((new Date(e.date)-new Date(i.date))/864e5)<=2)).map(e=>[e.date,e.cat,e.desc,e.amount,e.pay])},
+ {name:'propose_expense',description:'يقترح مصروف يظهر لصاحب المخبز كارت يأكده — مش بيتسجل لوحده',inputSchema:{type:'object',properties:{date:{type:'string'},cat:{type:'string',enum:CATS},desc:{type:'string'},amount:{type:'number'},pay:{type:'string',enum:PAYS},notes:{type:'string'}},required:['date','cat','desc','amount','pay']},execute:i=>{AIP.push(Object.assign({pid:rid()},i));renderAIP();return 'اتعرض عليه كارت للتأكيد'}}
+]}
+function viewAI(){if(!ME||ME.role!=='admin')return '<div class="card"><p class="note">الصفحة دي للأدمن بس.</p></div>';
+  return `<div class="card"><h2>💬 اسأل Claude</h2><p class="note">اكتب زي ما بتكتب في الشات: «غاز 250 كاش النهارده»، «سلفة سمكة 100 تاب تاب»، «صرفنا كام بقالة الشهر ده؟» — أو صوّر فاتورة. مفيش حاجة بتتسجل غير لما تدوس «سجّل».</p>
+  <div id="ai_log" style="display:flex;flex-direction:column;gap:8px;margin:10px 0;max-height:55vh;overflow:auto"></div><div id="ai_prop"></div>
+  <div id="ai_imgprev" class="note"></div>
+  <div style="display:flex;gap:6px;align-items:flex-end"><textarea id="ai_in" rows="2" style="flex:1;padding:10px;border-radius:10px;border:1px solid #e3d5c3;font-size:15px" placeholder="اكتب هنا…"></textarea>
+  <div style="display:flex;flex-direction:column;gap:4px"><button class="btn" type="button" id="ai_send">ابعت</button><label class="btn sec" style="text-align:center;cursor:pointer">📷<input id="ai_file" type="file" accept="image/*" capture="environment" hidden></label><button class="btn sec hidden" type="button" id="ai_mic">🎤</button></div></div>
+  <div id="ai_err" class="note" style="color:#C0392B"></div></div>`}
+function renderAILog(){const L=$('#ai_log');if(!L)return;L.innerHTML='';AIH.forEach(m=>{const d=document.createElement('div');d.style.cssText='padding:8px 10px;border-radius:10px;white-space:pre-wrap;line-height:1.7;'+(m.role==='user'?'background:#F3E9DC;align-self:flex-start':'background:#fff;border:1px solid #e3d5c3;align-self:flex-end');d.textContent=m.content;L.appendChild(d)});L.scrollTop=L.scrollHeight}
+function renderAIP(){const P=$('#ai_prop');if(!P)return;P.innerHTML='';AIP.forEach(p=>{const c=document.createElement('div');c.className='card';c.style.cssText='margin:6px 0;border:2px solid #B85C38';
+  const tx=document.createElement('div');tx.textContent=`${p.date} · ${p.cat} · ${p.desc} · ${fmt(p.amount)} · ${p.pay}${p.notes?' · '+p.notes:''}`;c.appendChild(tx);
+  const row=document.createElement('div');row.style.cssText='display:flex;gap:6px;margin-top:6px';const ok=document.createElement('button');ok.className='btn';ok.type='button';ok.textContent='سجّل ✓';const no=document.createElement('button');no.className='btn sec';no.type='button';no.textContent='إلغاء';
+  ok.onclick=()=>{DB.expenses.push(fixPartnerDesc({id:rid(),date:p.date,cat:p.cat,desc:p.desc,amount:num(p.amount),pay:p.pay,notes:(p.notes?p.notes+' · ':'')+'من شات Claude'}));logAct('سجّل من الشات: '+p.desc+' '+p.amount);save();AIP=AIP.filter(x=>x!==p);AIH.push({role:'assistant',content:'✓ اتسجل: '+p.desc+' '+fmt(p.amount)});renderAILog();renderAIP();toast('اتسجل ✓')};
+  no.onclick=()=>{AIP=AIP.filter(x=>x!==p);renderAIP()};row.append(ok,no);c.appendChild(row);P.appendChild(c)})}
+async function aiSend(){if(AIBUSY)return;const inp=$('#ai_in'),q=inp.value.trim();if(!q&&!AIIMG)return;$('#ai_err').textContent='';
+  if(!SAMPLE){try{SAMPLE=await window.claude.use('sample')}catch(e){}}if(!SAMPLE){$('#ai_err').textContent='الشات مش متاح هنا — افتح البرنامج من Claude.';return}
+  AIBUSY=true;$('#ai_send').disabled=true;const img=AIIMG;AIIMG=null;$('#ai_imgprev').textContent='';
+  AIH.push({role:'user',content:(q||'دي صورة فاتورة، طلّع منها المصروف')+(img?' 📷':'')});inp.value='';renderAILog();
+  const ph={role:'assistant',content:'بيفكر…'};AIH.push(ph);renderAILog();
+  const msgs=[{role:'user',content:AI_SYS+'\n\n'+aiCtx()+'\n\nأول رسالة:'},{role:'assistant',content:'تمام، اتفضل.'}].concat(AIH.slice(0,-1).slice(-12).map(m=>({role:m.role,content:m.content})));
+  try{const opts={tools:aiTools(),cache:false,modelTier:'default',onText:({text})=>{ph.content=text||'بيفكر…';renderAILog()}};if(img)opts.images=[img];
+    const r=await SAMPLE(msgs,opts);ph.content=r.text||'—';renderAILog()}catch(e){AIH.pop();renderAILog();$('#ai_err').textContent=e&&e.code==='not_granted'?'محتاج توافق على استخدام Claude من البرنامج.':e&&e.code==='rate_limited'?'استنى شوية وجرّب تاني.':'حصلت مشكلة: '+((e&&e.message)||e)}
+  AIBUSY=false;$('#ai_send').disabled=false}
+function bindAI(){renderAILog();renderAIP();const s=$('#ai_send');if(!s)return;s.onclick=aiSend;$('#ai_in').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();aiSend()}};
+  $('#ai_file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const lim=SAMPLE?await SAMPLE.limits():null}catch(_){}
+    const im=await createImageBitmap(f);const sc=Math.min(1,1600/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=im.width*sc;cv.height=im.height*sc;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+    AIIMG=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.85));$('#ai_imgprev').textContent='📷 الصورة جاهزة — اكتب حاجة لو تحب ودوس ابعت';};
+  (async()=>{try{if(!DICT&&window.claude)DICT=await window.claude.use('dictation')}catch(e){}if(DICT){const b=$('#ai_mic');if(!b)return;b.classList.remove('hidden');let on=false;
+    DICT.onFinal(({text})=>{const i=$('#ai_in');if(i)i.value=(i.value+' '+text).trim()});DICT.onState(({state})=>{on=state==='listening';const bb=$('#ai_mic');if(bb)bb.textContent=on?'⏹':'🎤'});
+    b.onclick=()=>{if(on){DICT.stop()}else{DICT.start().catch(()=>{})}}}})()}
 
 /* ================= SUPPLIERS & PRICES ================= */
 let supQ='',supItem=null;
