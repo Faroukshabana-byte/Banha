@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1797935444'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1797937527'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -390,8 +390,8 @@ function startApp(){bindGSearch();
   drawWM();clearInterval(wmT);wmT=setInterval(drawWM,30000);bump();
   renderTabs();render();
 }
-const VIEW_TABS=[["charts","التحليل"],["closings","التقفيل اليومي"],["expenses","المصروفات"],["incomes","دخل تاني"],["partners","الشركاء والإيجار"],["suppliers","الموردين والأسعار"],["staff","العمال"]];
-function allowedTab(k){if(!ME)return false;if(k==='docs'||k==='ai')return ME.role==='admin';if(ME.role==='admin'||k==='summary'||k==='settings')return true;return !ME.tabs||ME.tabs.includes(k)}
+const VIEW_TABS=[["charts","التحليل"],["closings","التقفيل اليومي"],["expenses","المصروفات"],["incomes","دخل تاني"],["partners","الشركاء والإيجار"],["suppliers","الموردين والأسعار"],["staff","العمال"],["docs","📁 المستندات"]];
+function allowedTab(k){if(!ME)return false;if(k==='ai')return ME.role==='admin';if(ME.role==='admin'||k==='summary'||k==='settings')return true;return !ME.tabs||ME.tabs.includes(k)}
 /* ---------- protections: watermark, auto-lock, no copy ---------- */
 const IDLE_MS=60000;let idleT=null,wmT=null;
 function drawWM(){const w=$('#wm');if(!ME){w.classList.add('hidden');return}const d=new Date();const txt=ME.name+' · '+d.getDate()+'/'+(d.getMonth()+1)+' · '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');let h='';for(let y=-40;y<innerHeight+80;y+=110)for(let x=-60;x<innerWidth+120;x+=260)h+=`<span style="top:${y}px;left:${x+((y/110)%2?130:0)}px">${esc(txt)}</span>`;w.innerHTML=h;w.classList.remove('hidden')}
@@ -779,11 +779,11 @@ function bindStaff(){document.querySelectorAll('[data-staff]').forEach(b=>b.oncl
 
 /* ================= BUSINESS DOCS (admin only) ================= */
 let DOC_OPEN=null,DOC_FORM=null,DOC_BUSY=false;const DOC_GROUPS=['الرخص','العقود','البنك','وثائق الغاز','الضمانات','المخططات','تانية'];
-function viewDocs(){if(!ME||ME.role!=='admin')return '<div class="card"><p class="note">الصفحة دي للأدمن بس.</p></div>';
+function viewDocs(){const AD=ME&&ME.role==='admin';
   const L=(DB.settings||{}).bizdocs||[];const ds=x=>x?esc(x.split('-').reverse().join('/')):'';
-  return `<div class="card"><h2>📁 مستندات المخبز</h2><p class="note">ليك إنت بس — مش بتظهر لضياء وخالد. دوس على أي مستند تشوف صورته وتفاصيله.</p>
-  <button type="button" class="btn" id="doc_add" style="margin:8px 0">${DOC_FORM&&!DOC_FORM.id?'إلغاء':'➕ إضافة مستند'}</button>
-  ${DOC_FORM?docForm():''}
+  return `<div class="card"><h2>📁 مستندات المخبز</h2><p class="note">دوس على أي مستند تشوف صورته وتفاصيله.${AD?' الشركاء بيشوفوا الصفحة دي للعرض بس.':''}</p>
+  ${AD?`<button type="button" class="btn" id="doc_add" style="margin:8px 0">${DOC_FORM&&!DOC_FORM.id?'إلغاء':'➕ إضافة مستند'}</button>
+  ${DOC_FORM?docForm():''}`:''}
   ${L.length?'':'<p class="note">لسه مفيش مستندات.</p>'}
   ${DOC_GROUPS.filter(g=>L.some(d=>(d.group||'تانية')===g)).map(g=>`<h3 style="margin:14px 0 6px">${g}</h3><div style="display:flex;flex-direction:column;gap:8px">${L.filter(d=>(d.group||'تانية')===g).map(d=>`
    <button type="button" class="btn sec" data-doc="${esc(d.id)}" style="display:flex;justify-content:space-between;align-items:center;text-align:start;gap:8px"><span><b>${esc(d.title)}</b>${d.amount?' · '+fmt(d.amount)+' درهم':''}${d.status?` <span class="tag">${esc(d.status)}</span>`:''}</span>${d.expiry?expTag(d.expiry):''}</button>
@@ -791,7 +791,7 @@ function viewDocs(){if(!ME||ME.role!=='admin')return '<div class="card"><p class
     ${(d.rows||[]).map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}
     ${d.issue?`<tr><td>تاريخ الإصدار</td><td>${ds(d.issue)}</td></tr>`:''}${d.expiry?`<tr><td><b>تاريخ الانتهاء</b></td><td><b>${ds(d.expiry)}</b></td></tr>`:''}
     ${d.note?`<tr><td>ملاحظة</td><td style="color:#C0392B">${esc(d.note)}</td></tr>`:''}</tbody></table></div>
-    <div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="iconbtn" data-docedit="${esc(d.id)}">✏️ تعديل</button><button type="button" class="iconbtn" data-docdel="${esc(d.id)}">🗑 مسح</button></div>
+    ${AD?`<div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="iconbtn" data-docedit="${esc(d.id)}">✏️ تعديل</button><button type="button" class="iconbtn" data-docdel="${esc(d.id)}">🗑 مسح</button></div>`:''}
     <div style="display:grid;gap:8px;margin-top:8px">${(d.files||[]).map(f=>/\.pdf$/i.test(f.name||'')?`<a class="btn sec" href="${esc(f.src)}" target="_blank" rel="noopener">📄 ${esc(f.name)}</a>`:`<img src="${esc(f.src)}" alt="${esc(f.name||'')}" style="width:100%;border-radius:10px;border:1px solid #e3d5c3">`).join('')}</div></div>`:''}`).join('')}</div>`).join('')}</div>`}
 function docForm(){const f=DOC_FORM,ip='style="width:100%;padding:9px;border-radius:9px;border:1px solid #e3d5c3;font-size:15px"';
   return `<div class="card" style="border:2px solid #B85C38;margin:6px 0"><h3 style="margin:0 0 8px">${f.id?'تعديل مستند':'مستند جديد'}</h3>
