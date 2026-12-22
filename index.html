@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1797854115'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1797933339'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -778,10 +778,12 @@ function bindStaff(){document.querySelectorAll('[data-staff]').forEach(b=>b.oncl
 
 
 /* ================= BUSINESS DOCS (admin only) ================= */
-let DOC_OPEN=null;const DOC_GROUPS=['الرخص','العقود','الضمانات','المخططات','تانية'];
+let DOC_OPEN=null,DOC_FORM=null,DOC_BUSY=false;const DOC_GROUPS=['الرخص','العقود','الضمانات','المخططات','تانية'];
 function viewDocs(){if(!ME||ME.role!=='admin')return '<div class="card"><p class="note">الصفحة دي للأدمن بس.</p></div>';
   const L=(DB.settings||{}).bizdocs||[];const ds=x=>x?esc(x.split('-').reverse().join('/')):'';
   return `<div class="card"><h2>📁 مستندات المخبز</h2><p class="note">ليك إنت بس — مش بتظهر لضياء وخالد. دوس على أي مستند تشوف صورته وتفاصيله.</p>
+  <button type="button" class="btn" id="doc_add" style="margin:8px 0">${DOC_FORM&&!DOC_FORM.id?'إلغاء':'➕ إضافة مستند'}</button>
+  ${DOC_FORM?docForm():''}
   ${L.length?'':'<p class="note">لسه مفيش مستندات.</p>'}
   ${DOC_GROUPS.filter(g=>L.some(d=>(d.group||'تانية')===g)).map(g=>`<h3 style="margin:14px 0 6px">${g}</h3><div style="display:flex;flex-direction:column;gap:8px">${L.filter(d=>(d.group||'تانية')===g).map(d=>`
    <button type="button" class="btn sec" data-doc="${esc(d.id)}" style="display:flex;justify-content:space-between;align-items:center;text-align:start;gap:8px"><span><b>${esc(d.title)}</b>${d.amount?' · '+fmt(d.amount)+' درهم':''}${d.status?` <span class="tag">${esc(d.status)}</span>`:''}</span>${d.expiry?expTag(d.expiry):''}</button>
@@ -789,8 +791,34 @@ function viewDocs(){if(!ME||ME.role!=='admin')return '<div class="card"><p class
     ${(d.rows||[]).map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}
     ${d.issue?`<tr><td>تاريخ الإصدار</td><td>${ds(d.issue)}</td></tr>`:''}${d.expiry?`<tr><td><b>تاريخ الانتهاء</b></td><td><b>${ds(d.expiry)}</b></td></tr>`:''}
     ${d.note?`<tr><td>ملاحظة</td><td style="color:#C0392B">${esc(d.note)}</td></tr>`:''}</tbody></table></div>
+    <div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="iconbtn" data-docedit="${esc(d.id)}">✏️ تعديل</button><button type="button" class="iconbtn" data-docdel="${esc(d.id)}">🗑 مسح</button></div>
     <div style="display:grid;gap:8px;margin-top:8px">${(d.files||[]).map(f=>/\.pdf$/i.test(f.name||'')?`<a class="btn sec" href="${esc(f.src)}" target="_blank" rel="noopener">📄 ${esc(f.name)}</a>`:`<img src="${esc(f.src)}" alt="${esc(f.name||'')}" style="width:100%;border-radius:10px;border:1px solid #e3d5c3">`).join('')}</div></div>`:''}`).join('')}</div>`).join('')}</div>`}
-function bindDocs(){document.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>{DOC_OPEN=DOC_OPEN===b.dataset.doc?null:b.dataset.doc;render()})}
+function docForm(){const f=DOC_FORM,ip='style="width:100%;padding:9px;border-radius:9px;border:1px solid #e3d5c3;font-size:15px"';
+  return `<div class="card" style="border:2px solid #B85C38;margin:6px 0"><h3 style="margin:0 0 8px">${f.id?'تعديل مستند':'مستند جديد'}</h3>
+  <div style="display:grid;gap:8px">
+  <label>القسم<select id="df_group" ${ip}>${DOC_GROUPS.map(g=>`<option ${f.group===g?'selected':''}>${g}</option>`).join('')}</select></label>
+  <label>اسم المستند<input id="df_title" ${ip} value="${esc(f.title||'')}" placeholder="مثلاً: رخصة المخبز"></label>
+  <label>المبلغ (لو فيه)<input id="df_amount" type="number" inputmode="decimal" ${ip} value="${f.amount||''}"></label>
+  <label>تاريخ الإصدار (لو فيه)<input id="df_issue" type="date" ${ip} value="${esc(f.issue||'')}"></label>
+  <label>تاريخ الانتهاء (لو فيه — هيطلعلك تنبيه قبلها بشهر)<input id="df_expiry" type="date" ${ip} value="${esc(f.expiry||'')}"></label>
+  <label>تفاصيل / ملاحظة<textarea id="df_note" rows="2" ${ip}>${esc(f.note||'')}</textarea></label>
+  <label>صور المستند ${f.files&&f.files.length?`(فيه ${f.files.length} — اللي هتضيفه هيتزود عليهم)`:''}<input id="df_files" type="file" accept="image/*,application/pdf" multiple ${ip}></label>
+  <div style="display:flex;gap:6px"><button type="button" class="btn" id="df_save">حفظ</button><button type="button" class="btn sec" id="df_cancel">إلغاء</button></div>
+  <div id="df_err" class="note" style="color:#C0392B"></div></div></div>`}
+async function docSave(){if(DOC_BUSY)return;const v=id=>($('#'+id)||{}).value||'';const title=v('df_title').trim();if(!title){$('#df_err').textContent='اكتب اسم المستند';return}
+  const fl=[...(($('#df_files')||{}).files||[])];let A=null;if(fl.length){try{A=await window.claude.use('assets')}catch(e){}if(!A){$('#df_err').textContent='رفع الصور مش متاح هنا — افتح البرنامج من Claude';return}}
+  DOC_BUSY=true;$('#df_save').textContent='بيحفظ…';$('#df_save').disabled=true;
+  try{const up=[];for(const f of fl){let b=f;if(/^image\//.test(f.type)&&f.type!=='image/svg+xml'){try{const im=await createImageBitmap(f);const sc=Math.min(1,2000/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);b=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.88))}catch(_){b=f}}
+      const r=await A.upload(b);up.push({name:f.name,src:r.url||('/_blob/'+r.id),id:r.id})}
+    ensureSettings();const S=DB.settings;S.bizdocs=S.bizdocs||[];const old=DOC_FORM.id?S.bizdocs.find(d=>d.id===DOC_FORM.id):null;
+    const d=Object.assign(old||{id:rid(),files:[]},{group:v('df_group'),title,amount:num(v('df_amount'))||0,issue:v('df_issue'),expiry:v('df_expiry'),note:v('df_note').trim()});d.files=(d.files||[]).concat(up);
+    if(!old)S.bizdocs.push(d);logAct((old?'عدّل':'ضاف')+' مستند: '+title);save();DOC_FORM=null;DOC_OPEN=d.id;toast('اتحفظ ✓')}
+  catch(e){DOC_BUSY=false;const er=$('#df_err');if(er)er.textContent='حصلت مشكلة: '+((e&&e.message)||e);const s=$('#df_save');if(s){s.disabled=false;s.textContent='حفظ'}return}
+  DOC_BUSY=false;render()}
+function bindDocs(){const ad=$('#doc_add');if(ad)ad.onclick=()=>{DOC_FORM=DOC_FORM&&!DOC_FORM.id?null:{group:'الرخص'};render()};const sv=$('#df_save');if(sv)sv.onclick=docSave;const cn=$('#df_cancel');if(cn)cn.onclick=()=>{DOC_FORM=null;render()};
+  document.querySelectorAll('[data-docedit]').forEach(b=>b.onclick=()=>{const d=(DB.settings.bizdocs||[]).find(x=>x.id===b.dataset.docedit);DOC_FORM=Object.assign({},d);render();scrollTo(0,0)});
+  document.querySelectorAll('[data-docdel]').forEach(b=>b.onclick=()=>{const L=DB.settings.bizdocs||[],d=L.find(x=>x.id===b.dataset.docdel);if(!d)return;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='متأكد؟ دوس تاني للمسح';return}DB.settings.bizdocs=L.filter(x=>x!==d);logAct('مسح مستند: '+d.title);save();DOC_OPEN=null;render()});
+  document.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>{DOC_OPEN=DOC_OPEN===b.dataset.doc?null:b.dataset.doc;render()})}
 
 /* ================= AI CHAT (admin, cloud only) ================= */
 let AIH=[],AIP=[],AIBUSY=false,AIIMG=null,SAMPLE=null,DICT=null;
