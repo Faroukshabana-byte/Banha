@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798017260'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798017385'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -1013,7 +1013,7 @@ function viewAI(){if(!ME||ME.role!=='admin')return '<div class="card"><p class="
   <div id="ai_log" style="display:flex;flex-direction:column;gap:8px;margin:10px 0;max-height:55vh;overflow:auto"></div><div id="ai_prop"></div>
   <div id="ai_imgprev" class="note"></div>
   <div style="display:flex;gap:6px;align-items:flex-end"><textarea id="ai_in" rows="2" style="flex:1;padding:10px;border-radius:10px;border:1px solid #e3d5c3;font-size:15px" placeholder="اكتب هنا…"></textarea>
-  <div style="display:flex;flex-direction:column;gap:4px"><button class="btn" type="button" id="ai_send">ابعت</button><label class="btn sec" style="text-align:center;cursor:pointer">📷<input id="ai_file" type="file" accept="image/*" capture="environment" hidden></label><button class="btn sec hidden" type="button" id="ai_mic">🎤</button></div></div>
+  <div style="display:flex;flex-direction:column;gap:4px"><button class="btn" type="button" id="ai_send">ابعت</button><label class="btn sec" style="text-align:center;cursor:pointer">📷<input id="ai_file" type="file" accept="image/*" hidden></label><button class="btn sec hidden" type="button" id="ai_mic">🎤</button></div></div>
   <div id="ai_err" class="note" style="color:#C0392B"></div></div>`}
 function renderAILog(){const L=$('#ai_log');if(!L)return;L.innerHTML='';AIH.forEach(m=>{const d=document.createElement('div');d.style.cssText='padding:8px 10px;border-radius:10px;white-space:pre-wrap;line-height:1.7;'+(m.role==='user'?'background:#F3E9DC;align-self:flex-start':'background:#fff;border:1px solid #e3d5c3;align-self:flex-end');d.textContent=m.content;L.appendChild(d)});L.scrollTop=L.scrollHeight}
 function renderAIP(){const P=$('#ai_prop');if(!P)return;P.innerHTML='';AIP.forEach(p=>{const c=document.createElement('div');c.className='card';c.style.cssText='margin:6px 0;border:2px solid #B85C38';
