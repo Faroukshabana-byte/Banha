@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798006501'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798006643'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -514,14 +514,14 @@ function alertsList(c){
   const D=S.dismissed||{};return A.filter(a=>!D[a.key]);
 }
 function viewAlerts(c){
-  if(!ME||ME.role!=='admin')return '';const A=alertsList(c);if(!A.length)return `<div class="check ok" style="margin-bottom:10px">✓ مفيش تنبيهات</div>`;
+  if(!ME)return '';const AD=ME.role==='admin';const A=alertsList(c);if(!A.length)return `<div class="check ok" style="margin-bottom:10px">✓ مفيش تنبيهات</div>`;
   const L={r:['🔴','عاجل','#C0392B','#FDF1EF'],o:['🟠','محتاج مراجعة','#D35400','#FEF5EC'],b:['🔵','للعلم','#2471A3','#EEF5FB']};
   const cnt=k=>A.filter(a=>a.lvl===k).length;
   const head=['r','o','b'].filter(k=>cnt(k)).map(k=>`${L[k][0]} ${cnt(k)} ${L[k][1]}`).join(' · ');
   return `<details class="card noprint" ${cnt('r')?'open':''} style="border:2px solid ${cnt('r')?'#C0392B':cnt('o')?'#D35400':'#2471A3'}"><summary style="cursor:pointer;font-weight:700;font-size:1.05em">⚠️ تنبيهات: ${head}</summary>
   ${['r','o','b'].filter(k=>cnt(k)).map(k=>A.filter(a=>a.lvl===k).map(a=>`<div style="border-inline-start:4px solid ${L[k][2]};background:${L[k][3]};border-radius:8px;padding:8px 10px;margin-top:8px">
    <div style="font-weight:700;color:${L[k][2]}">${L[k][0]} ${a.title}</div><div class="note" style="margin:3px 0 6px">${a.cause}</div>
-   <div style="display:flex;gap:6px;flex-wrap:wrap">${a.go&&a.go!=='summary'?`<button class="iconbtn" type="button" data-ago="${a.go}" data-adate="${a.date||''}">افتح</button>`:''}<button class="iconbtn" type="button" data-adis="${esc(a.key)}">شفته ✓</button></div></div>`).join('')).join('')}
+   <div style="display:flex;gap:6px;flex-wrap:wrap">${a.go&&a.go!=='summary'?`<button class="iconbtn" type="button" data-ago="${a.go}" data-adate="${a.date||''}">افتح</button>`:''}${AD?`<button class="iconbtn" type="button" data-adis="${esc(a.key)}">شفته ✓</button>`:''}</div></div>`).join('')).join('')}
   </details>`;
 }
 function bindAlerts(){
