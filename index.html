@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1797937527'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798004998'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -820,6 +820,82 @@ function bindDocs(){const ad=$('#doc_add');if(ad)ad.onclick=()=>{DOC_FORM=DOC_FO
   document.querySelectorAll('[data-docdel]').forEach(b=>b.onclick=()=>{const L=DB.settings.bizdocs||[],d=L.find(x=>x.id===b.dataset.docdel);if(!d)return;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='متأكد؟ دوس تاني للمسح';return}DB.settings.bizdocs=L.filter(x=>x!==d);logAct('مسح مستند: '+d.title);save();DOC_OPEN=null;render()});
   document.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>{DOC_OPEN=DOC_OPEN===b.dataset.doc?null:b.dataset.doc;render()})}
 
+/* ================= BANK STATEMENT RECONCILE (admin) ================= */
+let STMT=null,STBUSY=false;
+const stDay=(s,n)=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const stKey=r=>r.post+'|'+(r.debit?'-'+num(r.debit).toFixed(2):'+'+num(r.credit).toFixed(2));
+async function stPdfText(file){let pj;try{pj=await import('./pdf.min.mjs')}catch(e){throw new Error('مقدرتش أفتح ملف PDF هنا — صوّر الكشف سكرين شوت وارفعه، أو ابعته في الشات')}pj.GlobalWorkerOptions.workerSrc=new URL('./pdf.worker.min.mjs',location.href).href;
+  const doc=await pj.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;let out=[];
+  for(let p=1;p<=doc.numPages;p++){const tc=await (await doc.getPage(p)).getTextContent();const rows=[];
+    tc.items.forEach(it=>{const y=Math.round(it.transform[5]/3);let r=rows.find(r=>Math.abs(r.y-y)<=1);if(!r){r={y,a:[]};rows.push(r)}r.a.push([it.transform[4],it.str])});
+    rows.sort((a,b)=>b.y-a.y);out.push('--- صفحة '+p+' ---\n'+rows.map(r=>r.a.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join(' ')).join('\n'))}
+  return out}
+async function stExtract(file){let S=null;try{S=await window.claude.use('sample')}catch(e){}if(!S)throw new Error('Claude مش متاح هنا — افتح البرنامج من Claude');
+  const ask=`ده كشف حساب بنك (ADCB). طلّع كل الحركات بالترتيب زي ما هي في الكشف، من غير ما تسيب ولا حركة ومن غير ما تألف حاجة.
+رجّع JSON بس بالشكل ده: {"opening":رقم,"closing":رقم,"rows":[{"post":"YYYY-MM-DD","desc":"الوصف كامل زي ما هو","debit":رقم أو 0,"credit":رقم أو 0,"balance":رقم}]}
+post = أول تاريخ في السطر (Date). لو الحركة فيها SETT ومعاها 6 أرقام (زي SETT 191226) لازم تبقى موجودة في desc. debit = المسحوب، credit = الداخل، balance = Running Balance. الأرقام من غير فواصل.`;
+  let parts;if(/pdf/i.test(file.type)||/\.pdf$/i.test(file.name)){const pages=await stPdfText(file);parts=[];for(let i=0;i<pages.length;i+=3)parts.push(pages.slice(i,i+3).join('\n'))}else parts=[null];
+  let rows=[],opening=null,closing=null;
+  for(let i=0;i<parts.length;i++){$('#st_status').textContent=`بيقرا الكشف… (${i+1}/${parts.length})`;
+    const opts={modelTier:'default'};if(parts[i]===null)opts.images=[file];
+    const v=await S.json(parts[i]===null?ask:ask+'\n\nنص الكشف:\n'+parts[i],opts);
+    if(v&&Array.isArray(v.rows))rows=rows.concat(v.rows);if(v&&v.opening!=null&&opening==null)opening=num(v.opening);if(v&&v.closing!=null)closing=num(v.closing)}
+  rows=rows.filter(r=>r&&/^\d{4}-\d\d-\d\d$/.test(r.post||'')).map(r=>({post:r.post,desc:String(r.desc||''),debit:Math.abs(num(r.debit)),credit:Math.abs(num(r.credit)),balance:num(r.balance)}));
+  const seen=new Set();rows=rows.filter(r=>{const k=r.post+r.debit+r.credit+r.balance;if(seen.has(k))return false;seen.add(k);return true});
+  return {rows,opening,closing}}
+function stMatch(st){const S=DB.settings||{},ign=S.stmtIgnored||{},vs=S.visaSett||{};
+  const E=DB.expenses.filter(e=>e.pay!=='كاش'&&num(e.amount)>0).map(e=>({e,used:false})),I=DB.incomes.map(e=>({e,used:false}));
+  let chainBad=0,prev=st.opening;st.rows.forEach(r=>{if(prev!=null&&Math.abs(prev-r.debit+r.credit-r.balance)>0.02)chainBad++;prev=r.balance});
+  const occ={},thr=S.stmtThrough||'';
+  st.rows.forEach(r=>{const k0=stKey(r);occ[k0]=(occ[k0]||0)+1;r.key=k0+'|'+occ[k0];const m=(r.desc.match(/PUR\s+(\d\d)\/(\d\d)/)||[]);r.txn=m[1]?r.post.slice(0,4)+'-'+m[2]+'-'+m[1]:r.post;r.status='new';
+    if(thr&&r.post<=thr){r.status='old';return}
+    if(ign[r.key]){r.status='ign';return}
+    if(r.credit){const s=r.desc.match(/SETT\s*(\d\d)(\d\d)(\d\d)/);if(/NETWORK|NI POS|EBIL/i.test(r.desc)&&s){r.kind='visa';r.vdate='20'+s[3]+'-'+s[2]+'-'+s[1];if(vs[r.vdate]!=null&&Math.abs(num(vs[r.vdate])-r.credit)<0.05)r.status='ok';return}
+      if(/NETWORK|NI POS|EBIL/i.test(r.desc)){r.kind='visa';const d=Object.keys(vs).find(k=>Math.abs(num(vs[k])-r.credit)<0.05);if(d){r.vdate=d;r.status='ok'}else r.vdate=stDay(r.post,-1);return}
+      r.kind='inc';const c=I.find(x=>!x.used&&Math.abs(num(x.e.amount)-r.credit)<0.011&&Math.abs((new Date(x.e.date)-new Date(r.post))/864e5)<=10);if(c){c.used=true;r.status='ok'}return}
+    r.kind='exp';const c=E.find(x=>!x.used&&Math.abs(num(x.e.amount)-r.debit)<0.011&&x.e.date>=stDay(r.txn,-4)&&x.e.date<=stDay(r.post,4));if(c){c.used=true;r.status='ok';r.match=c.e}});
+  const P=st.rows.filter(r=>r.status==='new'&&r.kind==='exp');
+  for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j];if(a.status!=='new'||b.status!=='new')continue;if(Math.abs((new Date(a.post)-new Date(b.post))/864e5)>3)continue;
+    const c=E.find(x=>!x.used&&Math.abs(num(x.e.amount)-a.debit-b.debit)<0.011&&x.e.date>=stDay(a.txn<b.txn?a.txn:b.txn,-4)&&x.e.date<=stDay(a.post>b.post?a.post:b.post,4));if(c){c.used=true;a.status=b.status='ok'}}
+  const low=st.rows.filter(r=>r.kind==='visa').map(r=>{const cl=DB.closings.find(c=>c.date===r.vdate);if(!cl||!num(cl.visa))return null;const p=(num(cl.visa)-r.credit)/num(cl.visa);return p>0.04?{date:r.vdate,visa:num(cl.visa),sett:r.credit,gap:num(cl.visa)-r.credit,p}:null}).filter(Boolean);
+  const last=st.rows[st.rows.length-1];
+  return Object.assign(st,{chainBad,low,lastDate:last&&last.post,lastBal:last?last.balance:st.closing,maxVisa:st.rows.filter(r=>r.vdate).map(r=>r.vdate).sort().pop()})}
+function viewStmt(){if(!STMT)return '';const st=STMT,N=st.rows.filter(r=>r.status==='new'),ok=st.rows.filter(r=>r.status==='ok').length,old=st.rows.filter(r=>r.status==='old').length,ig=st.rows.filter(r=>r.status==='ign').length,B=(DB.settings||{}).bank||{};
+  const ds=x=>x?x.split('-').reverse().join('/'):'';
+  return `<div class="card" style="border:2px solid #2E7D5B;margin:8px 0"><h3 style="margin:0 0 6px">📄 نتيجة كشف الحساب</h3>
+  <p>✅ <b>${ok}</b> حركة متطابقة مع البرنامج${old?` · ${old} قديمة اتراجعت قبل كده`:''}${ig?` · ${ig} متجاهلة`:''} · ❓ <b>${N.length}</b> محتاجة ردك</p>
+  ${N.length?'':'<p style="color:#2E7D5B;font-weight:700">كل حركات الكشف متسجلة ✓</p>'}
+  ${st.chainBad?`<p class="note" style="color:#C0392B">⚠️ ${st.chainBad} سطر الرصيد بتاعهم مش ماشي مع اللي قبله — ممكن يكون في سطر اتقرا غلط، راجع الكشف بعينك.</p>`:''}
+  ${st.low.length?`<div class="note" style="color:#B9770E;margin:6px 0">⚠️ فيزا نزلت أقل من العادي:<br>${st.low.map(l=>`${ds(l.date)}: الماكينة ${fmt(l.visa)} — نزل ${fmt(l.sett)} — ناقص ${fmt(l.gap)} (${(l.p*100).toFixed(1)}%)`).join('<br>')}</div>`:''}
+  ${st.lastDate&&(!B.date||st.lastDate>=B.date)&&Math.abs(num(B.amount)-st.lastBal)>0.009?`<button type="button" class="btn" id="st_bank" style="margin:6px 0">حدّث رصيد البنك لـ ${fmt(st.lastBal)} (${ds(st.lastDate)})</button>`:(st.lastDate?`<p class="note">رصيد البنك في البرنامج ${fmt(num(B.amount))} ✓</p>`:'')}
+  <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">${N.map(r=>{const i=st.rows.indexOf(r);return `<div class="card" style="margin:0;border-right:4px solid ${r.debit?'#C0392B':'#2E7D5B'}">
+    <div><b>${ds(r.txn||r.post)}</b> · ${r.debit?'خارج':'داخل'} <b>${fmt(r.debit||r.credit)}</b></div><div class="note" style="direction:ltr;text-align:left">${esc(r.desc.slice(0,140))}</div>
+    <div style="font-weight:600;margin:4px 0">${r.kind==='visa'?`تسوية فيزا يوم ${ds(r.vdate)} — مش متسجلة`:r.debit?'ده إيه؟ مش لاقيه في المصروفات':'ده إيه؟ مش لاقيه في الدخل'}</div>
+    ${STF===i?stForm(r,i):`<div style="display:flex;gap:6px"><button type="button" class="btn" data-sti="${i}">${r.kind==='visa'?'سجّل التسوية':'سجّل'}</button><button type="button" class="btn sec" data-stx="${i}">تجاهل</button></div>`}</div>`}).join('')}</div></div>`}
+let STF=null;
+function stForm(r,i){const ip='style="width:100%;padding:8px;border-radius:8px;border:1px solid #e3d5c3;font-size:15px"';const pay=/^(TRF|O\/W|.*TRF)/i.test(r.desc)?'تحويل':/ATM|CDM/i.test(r.desc)?'كاش':'بطاقة';
+  return `<div style="display:grid;gap:6px">${r.debit?`<select id="stf_cat" ${ip}>${CATS.map(c=>`<option>${c}</option>`).join('')}</select>`:`<select id="stf_cat" ${ip}>${INC_CATS.map(c=>`<option>${c}</option>`).join('')}</select>`}
+   <input id="stf_desc" ${ip} placeholder="الوصف — مثلاً: سحب فاروق (شريك)" value="">
+   <input id="stf_date" type="date" ${ip} value="${esc(r.txn||r.post)}">
+   ${r.debit?`<select id="stf_pay" ${ip}>${PAYS.map(p=>`<option ${p===pay?'selected':''}>${p}</option>`).join('')}</select>`:''}
+   <div style="display:flex;gap:6px"><button type="button" class="btn" data-stsave="${i}">حفظ</button><button type="button" class="btn sec" data-stcancel="1">إلغاء</button></div></div>`}
+async function stRun(file){if(STBUSY)return;STBUSY=true;STMT=null;STF=null;$('#st_status').textContent='بيقرا الكشف…';$('#st_out').innerHTML='';
+  try{const st=await stExtract(file);if(!st.rows.length)throw new Error('مقدرتش أقرا حركات من الملف ده');STMT=stMatch(st);logAct('راجع كشف حساب: '+st.rows.length+' حركة');$('#st_status').textContent=`اتقرا ${st.rows.length} حركة`}
+  catch(e){$('#st_status').textContent=e&&e.code==='not_granted'?'محتاج توافق على استخدام Claude من البرنامج.':e&&e.code==='rate_limited'?'استنى شوية وجرّب تاني.':'حصلت مشكلة: '+((e&&e.message)||e)}
+  STBUSY=false;stRender()}
+function stRender(){const o=$('#st_out');if(!o)return;
+  if(STMT&&STMT.lastDate&&!STMT.rows.some(r=>r.status==='new')&&(DB.settings.stmtThrough||'')<STMT.lastDate){ensureSettings();DB.settings.stmtThrough=STMT.lastDate;save()}
+  o.innerHTML=viewStmt();
+  const bk=$('#st_bank');if(bk)bk.onclick=()=>{ensureSettings();const st=STMT;DB.settings.bank={amount:st.lastBal,date:st.lastDate,pending:[],visaFrom:st.maxVisa?stDay(st.maxVisa,1):st.lastDate};logAct('حدّث رصيد البنك من الكشف: '+st.lastBal);save();toast('اتحدّث ✓');stRender()};
+  o.querySelectorAll('[data-stx]').forEach(b=>b.onclick=()=>{const r=STMT.rows[+b.dataset.stx];ensureSettings();DB.settings.stmtIgnored=Object.assign({},DB.settings.stmtIgnored,{[r.key]:true});r.status='ign';save();stRender()});
+  o.querySelectorAll('[data-sti]').forEach(b=>b.onclick=()=>{const i=+b.dataset.sti,r=STMT.rows[i];if(r.kind==='visa'){ensureSettings();DB.settings.visaSett=Object.assign({},DB.settings.visaSett,{[r.vdate]:r.credit});r.status='ok';logAct('تسوية فيزا '+r.vdate+': '+r.credit);save();toast('اتسجل ✓');stRender();return}STF=i;stRender()});
+  o.querySelectorAll('[data-stcancel]').forEach(b=>b.onclick=()=>{STF=null;stRender()});
+  o.querySelectorAll('[data-stsave]').forEach(b=>b.onclick=()=>{const r=STMT.rows[+b.dataset.stsave],v=id=>($('#'+id)||{}).value||'',desc=v('stf_desc').trim();if(!desc){toast('اكتب الوصف');return}
+    const note='من كشف الحساب · '+r.desc.slice(0,60);
+    if(r.debit)DB.expenses.push(fixPartnerDesc({id:rid(),date:v('stf_date'),cat:v('stf_cat'),desc,amount:r.debit,pay:v('stf_pay'),notes:note}));
+    else DB.incomes.push({id:rid(),date:v('stf_date'),cat:v('stf_cat'),desc,amount:r.credit,notes:note});
+    r.status='ok';STF=null;logAct('سجّل من الكشف: '+desc+' '+(r.debit||r.credit));save();toast('اتسجل ✓');stRender()})}
+
 /* ================= AI CHAT (admin, cloud only) ================= */
 let AIH=[],AIP=[],AIBUSY=false,AIIMG=null,SAMPLE=null,DICT=null;
 function aiCtx(){const S=DB.settings||{};return `النهارده ${today()}. الشهر الحالي ${MONTH}. العمال: ${(S.salaries||[]).map(w=>w.name+' (مرتب '+w.salary+')').join('، ')}. الشركاء: ${(S.partners||[]).join('، ')}. أنواع المصروفات المسموحة: ${CATS.join('، ')}. طرق الدفع: ${PAYS.join('، ')}.`}
@@ -837,6 +913,8 @@ function aiTools(){return [
 ]}
 function viewAI(){if(!ME||ME.role!=='admin')return '<div class="card"><p class="note">الصفحة دي للأدمن بس.</p></div>';
   return `<div class="card"><h2>💬 اسأل Claude</h2><p class="note">اكتب زي ما بتكتب في الشات: «غاز 250 كاش النهارده»، «سلفة سمكة 100 تاب تاب»، «صرفنا كام بقالة الشهر ده؟» — أو صوّر فاتورة. مفيش حاجة بتتسجل غير لما تدوس «سجّل».</p>
+  <div style="border:1px dashed #B85C38;border-radius:10px;padding:10px;margin:8px 0"><label class="btn sec" style="display:inline-block;cursor:pointer">📄 ارفع كشف الحساب<input id="st_file" type="file" accept="application/pdf,image/*" hidden></label>
+   <div class="note">PDF البنك — بيقارن كل حركة باللي متسجل ويسألك عن اللي ناقص. مفيش حاجة بتتسجل غير لما تدوس.</div><div id="st_status" class="note" style="font-weight:600"></div><div id="st_out"></div></div>
   <div id="ai_log" style="display:flex;flex-direction:column;gap:8px;margin:10px 0;max-height:55vh;overflow:auto"></div><div id="ai_prop"></div>
   <div id="ai_imgprev" class="note"></div>
   <div style="display:flex;gap:6px;align-items:flex-end"><textarea id="ai_in" rows="2" style="flex:1;padding:10px;border-radius:10px;border:1px solid #e3d5c3;font-size:15px" placeholder="اكتب هنا…"></textarea>
@@ -857,7 +935,7 @@ async function aiSend(){if(AIBUSY)return;const inp=$('#ai_in'),q=inp.value.trim(
   try{const opts={tools:aiTools(),cache:false,modelTier:'default',onText:({text})=>{ph.content=text||'بيفكر…';renderAILog()}};if(img)opts.images=[img];
     const r=await SAMPLE(msgs,opts);ph.content=r.text||'—';renderAILog()}catch(e){AIH.pop();renderAILog();$('#ai_err').textContent=e&&e.code==='not_granted'?'محتاج توافق على استخدام Claude من البرنامج.':e&&e.code==='rate_limited'?'استنى شوية وجرّب تاني.':'حصلت مشكلة: '+((e&&e.message)||e)}
   AIBUSY=false;$('#ai_send').disabled=false}
-function bindAI(){renderAILog();renderAIP();const s=$('#ai_send');if(!s)return;s.onclick=aiSend;$('#ai_in').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();aiSend()}};
+function bindAI(){renderAILog();renderAIP();stRender();const sf=$('#st_file');if(sf)sf.onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)stRun(f)};const s=$('#ai_send');if(!s)return;s.onclick=aiSend;$('#ai_in').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();aiSend()}};
   $('#ai_file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const lim=SAMPLE?await SAMPLE.limits():null}catch(_){}
     const im=await createImageBitmap(f);const sc=Math.min(1,1600/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=im.width*sc;cv.height=im.height*sc;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
     AIIMG=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.85));$('#ai_imgprev').textContent='📷 الصورة جاهزة — اكتب حاجة لو تحب ودوس ابعت';};
