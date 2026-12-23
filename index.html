@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798006643'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798007350'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -499,6 +499,9 @@ function alertsList(c){
     if(m.bank&&have<salLeft)add('r','money1|'+Math.round(have),`الفلوس الموجودة ${fmt(have)} أقل من باقي المرتبات ${fmt(salLeft)}`,'مش هتكفي مرتبات آخر الشهر لو مدخلش فلوس جديدة','summary');
     else if(m.bank&&rent&&have<salLeft+rent)add('r','money2|'+Math.round(have),`ناقص ${fmt(salLeft+rent-have)} عشان المرتبات + الإيجار`,`موجود ${fmt(have)} · محتاجين ${fmt(salLeft)} مرتبات + ${fmt(rent)} إيجار يوم ${F.nextDate?dd(F.nextDate):''}`,'partners')}catch(e){}
   (S.partners||[]).forEach(p=>{const tk=partnerTaken(M,p),sh=c.profit/3;if(tk>sh+0.01)add('b','part'+p+'|'+Math.round(tk),`${esc(p)} سحب ${fmt(tk)} أكتر من تلت ربح الشغل (${fmt(sh)})`,'تلت ربح الشغل لحد دلوقتي — قبل المرتبات والإيجار','partners')});
+  {const VS=S.visaSett||{},bd=(S.bank||{}).date||'';const un=cl.filter(x=>num(x.visa)>0&&VS[x.date]==null&&bd&&x.date<=(()=>{const d=new Date(bd);d.setDate(d.getDate()-3);return d.toISOString().slice(0,10)})());
+   if(un.length)add('o','visapend|'+un.map(x=>x.date).join(','),`فيزا ${un.map(x=>dd(x.date)).join('، ')} منزلتش البنك`,`${fmt(un.reduce((s,x)=>s+num(x.visa),0))} على الماكينة ومش ظاهرين في كشف ${dd(bd)} — راجع مع Network`,'bank');
+   const dm=+today().slice(8,10),T0=today();if(monthOf(T0)===M&&dm>=28){const {v,k}=settSummary(M);add('b','settsum|'+M+'|'+Math.round(v.got)+'|'+Math.round(k.got),`ملخص تسويات ${monthName(M)}`,`الفيزا: نزل ${fmt(v.got)} · اتخصم ${fmt(v.cut)} (${v.p.toFixed(2)}%) · لسه منزلش ${fmt(v.pendSold)} — كيتا: نزل ${fmt(k.got)} على ${k.n} دفعة · لسه ${fmt(k.left)} قبل العمولة`,'bank')}}
   {const AS=(S.appSett||[]).filter(x=>x.forMonth===M),T=today();
    [['keeta','كيتا',/كيتا|keeta/i,9],['talabat','نون',/نون|noon/i,20]].forEach(([k,nm,re,maxGap])=>{const L=AS.filter(x=>re.test(x.app||'')).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
      const lastD=(L[L.length-1]||{}).date;const firstSale=cl.find(c=>num(c[k])>0);
@@ -828,6 +831,18 @@ function bindDocs(){const ad=$('#doc_add');if(ad)ad.onclick=()=>{DOC_FORM=DOC_FO
   document.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>{DOC_OPEN=DOC_OPEN===b.dataset.doc?null:b.dataset.doc;render()})}
 
 /* ================= BANK RATE PAGE ================= */
+function settSummary(M){const S=DB.settings||{},VS=S.visaSett||{},cl=DB.closings.filter(c=>monthOf(c.date)===M).sort(byDate);
+  const v={sold:0,settledSold:0,got:0,pendSold:0,pendDays:[]};cl.forEach(c=>{const x=num(c.visa);if(!x)return;v.sold+=x;if(VS[c.date]!=null){v.settledSold+=x;v.got+=num(VS[c.date])}else{v.pendSold+=x;v.pendDays.push(c.date)}});v.cut=v.settledSold-v.got;v.p=v.settledSold?v.cut/v.settledSold*100:0;
+  const KS=(S.appSett||[]).filter(x=>/كيتا|keeta/i.test(x.app||'')&&x.forMonth===M);const k={sold:cl.reduce((s,c)=>s+num(c.keeta),0),got:KS.reduce((s,x)=>s+num(x.amount),0),n:KS.length};k.left=Math.max(0,k.sold-k.got);
+  return {v,k}}
+function settCard(M){const {v,k}=settSummary(M);if(!v.sold&&!k.sold)return '';
+  return `<div class="card" style="border:2px solid #2471A3"><h2>📊 ملخص تسويات ${monthName(M)}</h2>
+  <div class="tablewrap"><table><thead><tr><th></th><th class="n">اتباع</th><th class="n">نزل البنك</th><th class="n">اتخصم</th><th class="n">لسه منزلش</th></tr></thead><tbody>
+  <tr><td><b>💳 الفيزا</b></td><td class="n">${fmt(v.sold)}</td><td class="n">${fmt(v.got)}</td><td class="n">${fmt(v.cut)}<br><span class="note">${v.p.toFixed(2)}%</span></td><td class="n">${fmt(v.pendSold)}<br><span class="note">${v.pendDays.length?v.pendDays.map(dd).join('، '):'—'}</span></td></tr>
+  <tr><td><b>🛵 كيتا</b></td><td class="n">${fmt(k.sold)}</td><td class="n">${fmt(k.got)}<br><span class="note">${k.n} دفعة</span></td><td class="n">—<br><span class="note">بيبان لما كل الدفعات تنزل</span></td><td class="n">${fmt(k.left)}<br><span class="note">قبل العمولة</span></td></tr>
+  </tbody></table></div>
+  <p class="note">«اتخصم» في الفيزا = الأيام اللي نزلت بس. «لسه منزلش» = مبيعات أيام لسه فلوسها منزلتش الحساب.</p></div>`}
+
 function appsView(){const S=DB.settings||{},AS=(S.appSett||[]).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')),M=MONTH,AD=ME&&ME.role==='admin';
   const cl=DB.closings.filter(c=>monthOf(c.date)===M).sort(byDate),T=today();
   const nov=DB.incomes.filter(e=>e.cat==='تطبيقات التوصيل'&&monthOf(e.date)===M);
@@ -864,7 +879,7 @@ function viewBank(){const R=bankRate(),AD=ME&&ME.role==='admin',ds=x=>x.split('-
 من ${ds(first)} لحد ${ds(last)}: إجمالي مبيعات الفيزا على الماكينة ${fmt(R.cs)} درهم، واللي نزل الحساب ${fmt(R.cb)} درهم، يعني اتخصم ${fmt(R.cut)} درهم (${f1(R.p)}).
 ${NR?'':`النسبة المتفق عليها ${f1(R.exp)}، يعني المفروض الخصم يكون حوالي ${fmt(R.cs*R.exp/100)} درهم — الفرق ${fmt(R.extra)} درهم.\n`}${bad.length?'أيام نزلت أقل من المتوقع: '+bad.map(r=>`${ds(r.date)} (الماكينة ${fmt(r.visa)} — نزل ${fmt(r.sett)})`).join('، ')+'.\n':''}برجاء مراجعة الخصومات وإرسال كشف تفصيلي بالعمولات.
 شكراً`;
-  return `<div class="card"><h2>💳 نسبة البنك على الفيزا</h2>
+  return `${settCard(MONTH)}<div class="card"><h2>💳 نسبة البنك على الفيزا</h2>
   <p class="note">بنقارن فيزا اليومية باللي نزل في الحساب فعلاً. <b>الأيام لوحدها بتتلخبط</b> (الماكينة بتقفل في وقت غير اليومية، فيوم يطلع زيادة ويوم ناقص) — <b>الحكم على «من أول الشهر»</b>.</p>
   <div class="kpis" style="margin:8px 0">
    <div class="kpi main" style="border-color:${col(R.p)}"><div class="l">النسبة من أول الشهر</div><div class="v" style="color:${col(R.p)}">${f1(R.p)}</div><div class="s">${NR?'النسبة المتفق عليها مش متسجلة':tag(R.p)+' · المتفق عليه '+f1(R.exp)}</div></div>
