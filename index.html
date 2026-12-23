@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798018049'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798018096'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -803,7 +803,7 @@ function bindStaff(){document.querySelectorAll('[data-staff]').forEach(b=>b.oncl
 
 /* ================= BUSINESS DOCS (admin only) ================= */
 function bizList(){const S=DB.settings||{};return (S.bizdocs||[]).concat(Object.values(S.bizdocMap||{}).filter(Boolean))}
-let DOC_OPEN=null,DOC_FORM=null,DOC_BUSY=false;const DOC_GROUPS=['الرخص','العقود','البنك','وثائق الغاز','الضمانات','المخططات','تانية'];
+let DOC_OPEN=null,DOC_FORM=null,DOC_BUSY=false;const DOC_GROUPS=['الرخص','العقود','التأمين','البنك','وثائق الغاز','الضمانات','المخططات','تانية'];
 function viewDocs(){const AD=ME&&ME.role==='admin';
   const L=bizList();const ds=x=>x?esc(x.split('-').reverse().join('/')):'';
   return `<div class="card"><h2>📁 مستندات المخبز</h2><p class="note">دوس على أي مستند تشوف صورته وتفاصيله.${AD?' الشركاء بيشوفوا الصفحة دي للعرض بس.':''}</p>
