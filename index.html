@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798017655'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798018049'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -512,7 +512,7 @@ function alertsList(c){
    ['keeta','talabat'].forEach(k=>{const nm=k==='keeta'?'كيتا':'طلبات';let run=[];const flush=()=>{if(run.length>=2)add('o','zero'+k+run.join(','),`مفيش مبيعات ${nm} ${run.length} أيام ورا بعض (${run.map(dd).join('، ')})`,`اتأكد إن ${nm} شغال ومش مقفول أو فيه مشكلة في الأبلكيشن`,'charts');run=[]};cl.forEach(x=>{if(!num(x[k]))run.push(x.date);else flush()});flush()});
    const avg=k=>cl.length?cl.reduce((s,x)=>s+num(x[k]),0)/cl.length:0;const last=cl[cl.length-1];
    if(last&&cl.length>=7&&avg('keeta')>0&&num(last.keeta)<avg('keeta')*0.4)add('b','lowk'+last.date,`مبيعات كيتا يوم ${dd(last.date)} (${fmt(last.keeta)}) أقل من نص المتوسط (${fmt(avg('keeta'))})`,'لو اتكرر، شوف التقييم أو المنيو على كيتا','charts')}
-  ((DB.settings||{}).bizdocs||[]).forEach(d=>{if(!d.expiry)return;const n=daysLeft(d.expiry);if(n<=30)add(n<=14?'r':'o','bexp'+d.id+d.expiry,`${esc(d.title)} ${n<0?'منتهي':'هينتهي'} يوم ${d.expiry.split('-').reverse().join('/')}`,n<0?`منتهي من ${-n} يوم — لازم يتجدد`:`فاضل ${n} يوم — ابدأ في التجديد`,'docs')});
+  bizList().forEach(d=>{if(!d.expiry)return;const n=daysLeft(d.expiry);if(n<=30)add(n<=14?'r':'o','bexp'+d.id+d.expiry,`${esc(d.title)} ${n<0?'منتهي':'هينتهي'} يوم ${d.expiry.split('-').reverse().join('/')}`,n<0?`منتهي من ${-n} يوم — لازم يتجدد`:`فاضل ${n} يوم — ابدأ في التجديد`,'docs')});
   (DB.staff||[]).forEach(s=>(s.docs||[]).forEach(d=>{if(!d.expiry)return;const n=daysLeft(d.expiry);if(n<=30)add(n<=14?'r':'o','exp'+s.name+d.type+d.expiry,`${esc(d.type)} ${esc(s.name)} ${n<0?'منتهية':'هتنتهي'} يوم ${d.expiry.split('-').reverse().join('/')}`,n<0?`منتهية من ${-n} يوم — لازم تتجدد`:`فاضل ${n} يوم — ابدأ في التجديد`,'staff')}));
   const D=S.dismissed||{};return A.filter(a=>!D[a.key]);
 }
@@ -802,9 +802,10 @@ function bindStaff(){document.querySelectorAll('[data-staff]').forEach(b=>b.oncl
 
 
 /* ================= BUSINESS DOCS (admin only) ================= */
+function bizList(){const S=DB.settings||{};return (S.bizdocs||[]).concat(Object.values(S.bizdocMap||{}).filter(Boolean))}
 let DOC_OPEN=null,DOC_FORM=null,DOC_BUSY=false;const DOC_GROUPS=['الرخص','العقود','البنك','وثائق الغاز','الضمانات','المخططات','تانية'];
 function viewDocs(){const AD=ME&&ME.role==='admin';
-  const L=(DB.settings||{}).bizdocs||[];const ds=x=>x?esc(x.split('-').reverse().join('/')):'';
+  const L=bizList();const ds=x=>x?esc(x.split('-').reverse().join('/')):'';
   return `<div class="card"><h2>📁 مستندات المخبز</h2><p class="note">دوس على أي مستند تشوف صورته وتفاصيله.${AD?' الشركاء بيشوفوا الصفحة دي للعرض بس.':''}</p>
   ${AD?`<button type="button" class="btn" id="doc_add" style="margin:8px 0">${DOC_FORM&&!DOC_FORM.id?'إلغاء':'➕ إضافة مستند'}</button>
   ${DOC_FORM?docForm():''}`:''}
@@ -834,14 +835,14 @@ async function docSave(){if(DOC_BUSY)return;const v=id=>($('#'+id)||{}).value||'
   DOC_BUSY=true;$('#df_save').textContent='بيحفظ…';$('#df_save').disabled=true;
   try{const up=[];for(const f of fl){let b=f;if(/^image\//.test(f.type)&&f.type!=='image/svg+xml'){try{const im=await createImageBitmap(f);const sc=Math.min(1,2000/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);b=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.88))}catch(_){b=f}}
       const r=await A.upload(b);up.push({name:f.name,src:r.url||('/_blob/'+r.id),id:r.id})}
-    ensureSettings();const S=DB.settings;S.bizdocs=S.bizdocs||[];const old=DOC_FORM.id?S.bizdocs.find(d=>d.id===DOC_FORM.id):null;
+    ensureSettings();const S=DB.settings;S.bizdocs=S.bizdocs||[];const old=DOC_FORM.id?bizList().find(d=>d.id===DOC_FORM.id):null;
     const d=Object.assign(old||{id:rid(),files:[]},{group:v('df_group'),title,amount:num(v('df_amount'))||0,issue:v('df_issue'),expiry:v('df_expiry'),note:v('df_note').trim()});d.files=(d.files||[]).concat(up);
     if(!old)S.bizdocs.push(d);logAct((old?'عدّل':'ضاف')+' مستند: '+title);save();DOC_FORM=null;DOC_OPEN=d.id;toast('اتحفظ ✓')}
   catch(e){DOC_BUSY=false;const er=$('#df_err');if(er)er.textContent='حصلت مشكلة: '+((e&&e.message)||e);const s=$('#df_save');if(s){s.disabled=false;s.textContent='حفظ'}return}
   DOC_BUSY=false;render()}
 function bindDocs(){const ad=$('#doc_add');if(ad)ad.onclick=()=>{DOC_FORM=DOC_FORM&&!DOC_FORM.id?null:{group:'الرخص'};render()};const sv=$('#df_save');if(sv)sv.onclick=docSave;const cn=$('#df_cancel');if(cn)cn.onclick=()=>{DOC_FORM=null;render()};
-  document.querySelectorAll('[data-docedit]').forEach(b=>b.onclick=()=>{const d=(DB.settings.bizdocs||[]).find(x=>x.id===b.dataset.docedit);DOC_FORM=Object.assign({},d);render();scrollTo(0,0)});
-  document.querySelectorAll('[data-docdel]').forEach(b=>b.onclick=()=>{const L=DB.settings.bizdocs||[],d=L.find(x=>x.id===b.dataset.docdel);if(!d)return;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='متأكد؟ دوس تاني للمسح';return}DB.settings.bizdocs=L.filter(x=>x!==d);logAct('مسح مستند: '+d.title);save();DOC_OPEN=null;render()});
+  document.querySelectorAll('[data-docedit]').forEach(b=>b.onclick=()=>{const d=bizList().find(x=>x.id===b.dataset.docedit);DOC_FORM=Object.assign({},d);render();scrollTo(0,0)});
+  document.querySelectorAll('[data-docdel]').forEach(b=>b.onclick=()=>{const d=bizList().find(x=>x.id===b.dataset.docdel);if(!d)return;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='متأكد؟ دوس تاني للمسح';return}DB.settings.bizdocs=(DB.settings.bizdocs||[]).filter(x=>x!==d);if(DB.settings.bizdocMap&&DB.settings.bizdocMap[d.id])delete DB.settings.bizdocMap[d.id];logAct('مسح مستند: '+d.title);save();DOC_OPEN=null;render()});
   document.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>{DOC_OPEN=DOC_OPEN===b.dataset.doc?null:b.dataset.doc;render()})}
 
 /* ================= BANK RATE PAGE ================= */
@@ -1005,7 +1006,7 @@ function aiTools(){return [
  {name:'money_now',description:'رصيد البنك والخزنة دلوقتي',inputSchema:{type:'object',properties:{}},execute:()=>{const m=moneyNow();return {bank:m.bank&&m.bank.now,safe:m.safe&&m.safe.now}}},
  {name:'find_similar',description:'يدور على مصروفات بنفس المبلغ تقريباً في خلال يومين من التاريخ',inputSchema:{type:'object',properties:{amount:{type:'number'},date:{type:'string'}},required:['amount']},execute:i=>DB.expenses.filter(e=>Math.abs(num(e.amount)-i.amount)<=1&&(!i.date||Math.abs((new Date(e.date)-new Date(i.date))/864e5)<=2)).map(e=>[e.date,e.cat,e.desc,e.amount,e.pay])},
  {name:'get_data',description:'يجيب أي بيانات من البرنامج. collection: closings (اليوميات) | expenses | incomes | suppliers | prices (أصناف فواتير الموردين) | staff (العمال وهوياتهم) | settings (كل الإعدادات: المرتبات، الشركاء، البنك، تسويات الفيزا visaSett، تسويات التطبيقات appSett، المستندات bizdocs، الملاحظات الخاصة، الإيجار…) | log (سجل التعديلات). from/to تاريخ YYYY-MM-DD و text كلمة بحث — اختياريين',inputSchema:{type:'object',properties:{collection:{type:'string',enum:['closings','expenses','incomes','suppliers','prices','staff','settings','log']},from:{type:'string'},to:{type:'string'},text:{type:'string'}},required:['collection']},
-   execute:i=>{if(i.collection==='settings'){const s=JSON.parse(JSON.stringify(DB.settings||{}));(s.bizdocs||[]).forEach(d=>delete d.files);delete s.viewers;return s}
+   execute:i=>{if(i.collection==='settings'){const s=JSON.parse(JSON.stringify(DB.settings||{}));(s.bizdocs||[]).concat(Object.values(s.bizdocMap||{})).forEach(d=>d&&delete d.files);delete s.viewers;return s}
      if(i.collection==='log')return (DB.log||[]).slice(0,80);
      let r=(DB[i.collection]||[]).filter(x=>(!i.from||!x.date||x.date>=i.from)&&(!i.to||!x.date||x.date<=i.to)&&(!i.text||normAr(JSON.stringify(x)).includes(normAr(i.text)))).map(x=>{const y=Object.assign({},x);delete y.files;delete y.docs;return y});
      return {count:r.length,rows:r.slice(-150)}}},
