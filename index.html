@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798005506'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798005666'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -379,7 +379,7 @@ $('#lr_file').onchange=()=>{const f=$('#lr_file').files[0];if(!f)return;const r=
 $('#logoutBtn').addEventListener('click',()=>{if(CLOUD&&ME){saveQ.then(()=>{ME=null;cloudLogin()});return}lockNow()});
 document.addEventListener('visibilitychange',()=>{});
 /* ================= app shell ================= */
-const TABS=[["summary","الملخص"],["charts","التحليل"],["closings","التقفيل اليومي"],["expenses","المصروفات"],["incomes","دخل تاني"],["partners","الشركاء والإيجار"],["suppliers","الموردين والأسعار"],["staff","العمال"],["bank","💳 نسبة البنك"],["docs","📁 المستندات"],["ai","💬 اسأل Claude"],["settings","الإعدادات والنسخ الاحتياطي"]];
+const TABS=[["summary","الملخص"],["charts","التحليل"],["closings","التقفيل اليومي"],["expenses","المصروفات"],["incomes","دخل تاني"],["partners","الشركاء والإيجار"],["suppliers","الموردين والأسعار"],["staff","العمال"],["bank","💳 البنك والتطبيقات"],["docs","📁 المستندات"],["ai","💬 اسأل Claude"],["settings","الإعدادات والنسخ الاحتياطي"]];
 function bindGSearch(){const g=$('#gsearch');if(!g||g.dataset.b)return;g.dataset.b=1;let tm;g.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>{SQ=g.value;render()},250)})}
 function startApp(){bindGSearch();
   TAB='summary';editClosing=null;editExp=null;MONTH=null;
@@ -390,7 +390,7 @@ function startApp(){bindGSearch();
   drawWM();clearInterval(wmT);wmT=setInterval(drawWM,30000);bump();
   renderTabs();render();
 }
-const VIEW_TABS=[["charts","التحليل"],["closings","التقفيل اليومي"],["expenses","المصروفات"],["incomes","دخل تاني"],["partners","الشركاء والإيجار"],["suppliers","الموردين والأسعار"],["staff","العمال"],["bank","💳 نسبة البنك"],["docs","📁 المستندات"]];
+const VIEW_TABS=[["charts","التحليل"],["closings","التقفيل اليومي"],["expenses","المصروفات"],["incomes","دخل تاني"],["partners","الشركاء والإيجار"],["suppliers","الموردين والأسعار"],["staff","العمال"],["bank","💳 البنك والتطبيقات"],["docs","📁 المستندات"]];
 function allowedTab(k){if(!ME)return false;if(k==='ai')return ME.role==='admin';if(ME.role==='admin'||k==='summary'||k==='settings')return true;return !ME.tabs||ME.tabs.includes(k)}
 /* ---------- protections: watermark, auto-lock, no copy ---------- */
 const IDLE_MS=60000;let idleT=null,wmT=null;
@@ -823,6 +823,27 @@ function bindDocs(){const ad=$('#doc_add');if(ad)ad.onclick=()=>{DOC_FORM=DOC_FO
   document.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>{DOC_OPEN=DOC_OPEN===b.dataset.doc?null:b.dataset.doc;render()})}
 
 /* ================= BANK RATE PAGE ================= */
+function appsView(){const S=DB.settings||{},AS=(S.appSett||[]).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')),M=MONTH,AD=ME&&ME.role==='admin';
+  const cl=DB.closings.filter(c=>monthOf(c.date)===M).sort(byDate),T=today();
+  const nov=DB.incomes.filter(e=>e.cat==='تطبيقات التوصيل'&&monthOf(e.date)===M);
+  const apps=[{k:'keeta',nm:'كيتا',re:/كيتا|keeta/i,every:7},{k:'talabat',nm:'طلبات ونون',re:/نون|noon|طلبات|talabat/i,every:16}];
+  const ago=d=>d?Math.round((new Date(T)-new Date(d))/864e5):null;
+  const cards=apps.map(a=>{const sold=cl.reduce((s,c)=>s+num(c[a.k]),0),L=AS.filter(x=>a.re.test(x.app||'')&&x.forMonth===M),got=L.reduce((s,x)=>s+num(x.amount),0);
+    const lastAll=AS.filter(x=>a.re.test(x.app||'')).concat(nov.filter(e=>a.re.test(e.desc||'')).map(e=>({date:e.date}))).map(x=>x.date).filter(Boolean).sort().pop();
+    const g=ago(lastAll),late=g!=null&&g>a.every+2;
+    return `<div class="kpi" style="min-width:150px${late?';border-color:#C0392B':''}"><div class="l">${a.nm} — ${monthName(M)}</div><div class="v">${fmt(got)}</div><div class="s">نزل من ${fmt(sold)} اتباع${sold?` (${(got/sold*100).toFixed(0)}%)`:''}<br>آخر تسوية: ${lastAll?dd(lastAll)+` (من ${g} يوم)`:'مفيش'}${late?'<br><b style="color:#C0392B">⚠️ اتأخرت — راجع أبلكيشن التاجر</b>':''}</div></div>`}).join('');
+  const log=AS.map(x=>({date:x.date,app:x.app,amount:num(x.amount),note:x.note||(x.forMonth?'مبيعات '+monthName(x.forMonth):'')})).concat(nov.map(e=>({date:e.date,app:/كيتا/.test(e.desc)?'كيتا':'نون',amount:num(e.amount),note:'مبيعات الشهر اللي فات (دخل)'}))).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  const wk=[];cl.forEach(c=>{const d=new Date(c.date+'T00:00:00Z'),w=Math.floor((d.getUTCDate()-1)/7);(wk[w]=wk[w]||{from:c.date,to:c.date,k:0,t:0});wk[w].to=c.date;wk[w].k+=num(c.keeta);wk[w].t+=num(c.talabat)});
+  return `<div class="card"><h2>🛵 تسويات التطبيقات</h2>
+  <p class="note">التطبيق بيجمّع فلوس الطلبات ويحوّلها للحساب كل فترة بعد ما يخصم عمولته — عشان كده اللي بينزل أقل من اللي اتباع. <b>كيتا</b> بتنزل كل أسبوع تقريباً، <b>نون</b> مرتين في الشهر. لو تسوية اتأخرت أكتر من المعتاد بيطلع تنبيه أحمر.</p>
+  <div class="kpis" style="margin:8px 0">${cards}</div>
+  <h3 style="margin:10px 0 4px">مبيعات التطبيقات من اليوميات (كل أسبوع)</h3>
+  <div class="tablewrap"><table><thead><tr><th>الفترة</th><th class="n">كيتا</th><th class="n">طلبات ونون</th></tr></thead><tbody>${wk.filter(Boolean).map(w=>`<tr><td>${dd(w.from)} – ${dd(w.to)}</td><td class="n">${fmt(w.k)}</td><td class="n">${fmt(w.t)}</td></tr>`).join('')}</tbody></table></div>
+  <h3 style="margin:10px 0 4px">التسويات اللي نزلت البنك</h3>
+  ${log.length?`<div class="tablewrap"><table><thead><tr><th>نزلت يوم</th><th>التطبيق</th><th class="n">المبلغ</th><th>عن</th></tr></thead><tbody>${log.map(x=>`<tr><td>${x.date?dd(x.date):'—'}</td><td>${esc(x.app||'')}</td><td class="n">${fmt(x.amount)}</td><td class="note">${esc(x.note)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">مفيش تسويات متسجلة.</p>'}
+  ${!AS.some(x=>/طلبات|talabat/i.test(x.app||''))&&cl.some(c=>num(c.talabat)>0)?'<p class="note" style="color:#B9770E">⚠️ مفيش ولا تسوية من <b>طلبات</b> نزلت البنك الشهر ده — لو طلبات بتحوّل على حساب تاني أو بتدفع كاش قولّي.</p>':''}
+  <p class="note">بيتحدّث مع كل كشف حساب. التسوية بتغطي مبيعات أيام قبلها، فالشهر الأخير دايماً هيبان فيه حاجة لسه منزلتش.</p></div>`}
+
 function bankRate(){const S=DB.settings||{},VS=S.visaSett||{},exp=num(S.visaRate)||0;
   const rows=DB.closings.filter(c=>VS[c.date]!=null&&num(c.visa)>0).sort(byDate).map(c=>({date:c.date,visa:num(c.visa),sett:num(VS[c.date])}));
   let cs=0,cb=0;rows.forEach(r=>{cs+=r.visa;cb+=r.sett;r.cut=r.visa-r.sett;r.p=r.cut/r.visa*100;r.cs=cs;r.cb=cb;r.cp=(cs-cb)/cs*100});
@@ -852,6 +873,7 @@ ${NR?'':`النسبة المتفق عليها ${f1(R.exp)}، يعني المفر
   ${R.rows.map(r=>`<tr><td>${dd(r.date)}</td><td class="n">${fmt(r.visa)}</td><td class="n">${fmt(r.sett)}</td><td class="n">${fmt(r.cut)}</td><td class="n" style="color:${r.p>(R.exp||R.p)+3?'#C0392B':r.p<0?'#2E7D5B':'inherit'}">${r.p.toFixed(1)}%</td><td class="n" style="color:${col(r.cp)}"><b>${f1(r.cp)}</b></td></tr>`).join('')}
   </tbody></table></div>
   <p class="note">نسبة اليوم بالسالب = نزل أكتر من يومية اليوم ده (جزء من مبيعات اليوم اللي قبله). بيتحدّث مع كل كشف حساب.</p></div>
+  ${appsView()}
   ${AD?`<div class="card"><h3>📋 رسالة جاهزة للبنك / Network</h3><p class="note">لو النسبة عالية، انسخ الرسالة دي وابعتها.</p><textarea id="br_msg" rows="9" style="width:100%;padding:10px;border-radius:10px;border:1px solid #e3d5c3;font-size:14px;line-height:1.7">${esc(msg)}</textarea><button type="button" class="btn" id="br_copy" style="margin-top:6px">نسخ الرسالة</button></div>`:''}`}
 function bindBank(){const s=$('#br_save');if(s)s.onclick=()=>{const v=num($('#br_rate').value);if(!(v>0&&v<10)){toast('اكتب نسبة صح');return}ensureSettings();DB.settings.visaRate=v;logAct('نسبة البنك المتفق عليها: '+v+'%');save();toast('اتحفظ ✓');render()};
   const c=$('#br_copy');if(c)c.onclick=async()=>{const t=$('#br_msg');try{await navigator.clipboard.writeText(t.value);toast('اتنسخت ✓')}catch(e){t.select();toast('حدد الكلام وانسخه')}}}
@@ -888,7 +910,8 @@ function stMatch(st){const S=DB.settings||{},ign=S.stmtIgnored||{},vs=S.visaSett
     if(ign[r.key]){r.status='ign';return}
     if(r.credit){const s=r.desc.match(/SETT\s*(\d\d)(\d\d)(\d\d)/);if(/NETWORK|NI POS|EBIL/i.test(r.desc)&&s){r.kind='visa';r.vdate='20'+s[3]+'-'+s[2]+'-'+s[1];if(vs[r.vdate]!=null&&Math.abs(num(vs[r.vdate])-r.credit)<0.05)r.status='ok';return}
       if(/NETWORK|NI POS|EBIL/i.test(r.desc)){r.kind='visa';const d=Object.keys(vs).find(k=>Math.abs(num(vs[k])-r.credit)<0.05);if(d){r.vdate=d;r.status='ok'}else r.vdate=stDay(r.post,-1);return}
-      r.kind='inc';const c=I.find(x=>!x.used&&Math.abs(num(x.e.amount)-r.credit)<0.011&&Math.abs((new Date(x.e.date)-new Date(r.post))/864e5)<=10);if(c){c.used=true;r.status='ok'}return}
+      if(/KEETA|NOON|TALABAT/i.test(r.desc)){r.kind='app';r.app=/KEETA/i.test(r.desc)?'كيتا':/NOON/i.test(r.desc)?'نون':'طلبات';const a=(S.appSett||[]).find(x=>Math.abs(num(x.amount)-r.credit)<0.011);if(a){r.status='ok';return}}
+      r.kind=r.kind||'inc';const c=I.find(x=>!x.used&&Math.abs(num(x.e.amount)-r.credit)<0.011&&Math.abs((new Date(x.e.date)-new Date(r.post))/864e5)<=10);if(c){c.used=true;r.status='ok'}return}
     r.kind='exp';const c=E.find(x=>!x.used&&Math.abs(num(x.e.amount)-r.debit)<0.011&&x.e.date>=stDay(r.txn,-4)&&x.e.date<=stDay(r.post,4));if(c){c.used=true;r.status='ok';r.match=c.e}});
   const P=st.rows.filter(r=>r.status==='new'&&r.kind==='exp');
   for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j];if(a.status!=='new'||b.status!=='new')continue;if(Math.abs((new Date(a.post)-new Date(b.post))/864e5)>3)continue;
@@ -906,8 +929,8 @@ function viewStmt(){if(!STMT)return '';const st=STMT,N=st.rows.filter(r=>r.statu
   ${st.lastDate&&(!B.date||st.lastDate>=B.date)&&Math.abs(num(B.amount)-st.lastBal)>0.009?`<button type="button" class="btn" id="st_bank" style="margin:6px 0">حدّث رصيد البنك لـ ${fmt(st.lastBal)} (${ds(st.lastDate)})</button>`:(st.lastDate?`<p class="note">رصيد البنك في البرنامج ${fmt(num(B.amount))} ✓</p>`:'')}
   <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">${N.map(r=>{const i=st.rows.indexOf(r);return `<div class="card" style="margin:0;border-right:4px solid ${r.debit?'#C0392B':'#2E7D5B'}">
     <div><b>${ds(r.txn||r.post)}</b> · ${r.debit?'خارج':'داخل'} <b>${fmt(r.debit||r.credit)}</b></div><div class="note" style="direction:ltr;text-align:left">${esc(r.desc.slice(0,140))}</div>
-    <div style="font-weight:600;margin:4px 0">${r.kind==='visa'?`تسوية فيزا يوم ${ds(r.vdate)} — مش متسجلة`:r.debit?'ده إيه؟ مش لاقيه في المصروفات':'ده إيه؟ مش لاقيه في الدخل'}</div>
-    ${STF===i?stForm(r,i):`<div style="display:flex;gap:6px"><button type="button" class="btn" data-sti="${i}">${r.kind==='visa'?'سجّل التسوية':'سجّل'}</button><button type="button" class="btn sec" data-stx="${i}">تجاهل</button></div>`}</div>`}).join('')}</div></div>`}
+    <div style="font-weight:600;margin:4px 0">${r.kind==='visa'?`تسوية فيزا يوم ${ds(r.vdate)} — مش متسجلة`:r.kind==='app'?`تسوية ${r.app} — مش متسجلة`:r.debit?'ده إيه؟ مش لاقيه في المصروفات':'ده إيه؟ مش لاقيه في الدخل'}</div>
+    ${STF===i?stForm(r,i):`<div style="display:flex;gap:6px"><button type="button" class="btn" data-sti="${i}">${r.kind==='visa'||r.kind==='app'?'سجّل التسوية':'سجّل'}</button><button type="button" class="btn sec" data-stx="${i}">تجاهل</button></div>`}</div>`}).join('')}</div></div>`}
 let STF=null;
 function stForm(r,i){const ip='style="width:100%;padding:8px;border-radius:8px;border:1px solid #e3d5c3;font-size:15px"';const pay=/^(TRF|O\/W|.*TRF)/i.test(r.desc)?'تحويل':/ATM|CDM/i.test(r.desc)?'كاش':'بطاقة';
   return `<div style="display:grid;gap:6px">${r.debit?`<select id="stf_cat" ${ip}>${CATS.map(c=>`<option>${c}</option>`).join('')}</select>`:`<select id="stf_cat" ${ip}>${INC_CATS.map(c=>`<option>${c}</option>`).join('')}</select>`}
@@ -924,7 +947,9 @@ function stRender(){const o=$('#st_out');if(!o)return;
   o.innerHTML=viewStmt();
   const bk=$('#st_bank');if(bk)bk.onclick=()=>{ensureSettings();const st=STMT;DB.settings.bank={amount:st.lastBal,date:st.lastDate,pending:[],visaFrom:st.maxVisa?stDay(st.maxVisa,1):st.lastDate};logAct('حدّث رصيد البنك من الكشف: '+st.lastBal);save();toast('اتحدّث ✓');stRender()};
   o.querySelectorAll('[data-stx]').forEach(b=>b.onclick=()=>{const r=STMT.rows[+b.dataset.stx];ensureSettings();DB.settings.stmtIgnored=Object.assign({},DB.settings.stmtIgnored,{[r.key]:true});r.status='ign';save();stRender()});
-  o.querySelectorAll('[data-sti]').forEach(b=>b.onclick=()=>{const i=+b.dataset.sti,r=STMT.rows[i];if(r.kind==='visa'){ensureSettings();DB.settings.visaSett=Object.assign({},DB.settings.visaSett,{[r.vdate]:r.credit});r.status='ok';logAct('تسوية فيزا '+r.vdate+': '+r.credit);save();toast('اتسجل ✓');stRender();return}STF=i;stRender()});
+  o.querySelectorAll('[data-sti]').forEach(b=>b.onclick=()=>{const i=+b.dataset.sti,r=STMT.rows[i];if(r.kind==='visa'){ensureSettings();DB.settings.visaSett=Object.assign({},DB.settings.visaSett,{[r.vdate]:r.credit});r.status='ok';logAct('تسوية فيزا '+r.vdate+': '+r.credit);save();toast('اتسجل ✓');stRender();return}
+    if(r.kind==='app'){ensureSettings();DB.settings.appSett=(DB.settings.appSett||[]).concat([{app:r.app,amount:r.credit,date:r.post,forMonth:monthOf(r.post)}]);r.status='ok';logAct('تسوية '+r.app+': '+r.credit);save();toast('اتسجل ✓');stRender();return}
+    STF=i;stRender()});
   o.querySelectorAll('[data-stcancel]').forEach(b=>b.onclick=()=>{STF=null;stRender()});
   o.querySelectorAll('[data-stsave]').forEach(b=>b.onclick=()=>{const r=STMT.rows[+b.dataset.stsave],v=id=>($('#'+id)||{}).value||'',desc=v('stf_desc').trim();if(!desc){toast('اكتب الوصف');return}
     const note='من كشف الحساب · '+r.desc.slice(0,60);
