@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798007350'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798017260'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -610,6 +610,7 @@ function closingForm(c){
    <div class="grid3">${f('c_baladi','بلدي',c.baladi)}${f('c_fino','فينو',c.fino)}${f('c_grocery','بقالة',c.grocery)}${f('c_offer','العروض (معلومة بس، داخلة في الإجمالي)',c.offer)}</div>
    <div class="grid3">${f('c_safe','الموجود في الخزنة',c.safe)}${f('c_surplus','الزيادة في اليومية',c.surplus)}</div>
    <div class="field"><label for="c_notes">ملاحظات (نواقص البلاغ، هالك…)</label><textarea id="c_notes" rows="2">${esc(c.notes||'')}</textarea></div>
+   ${ME&&ME.role==='admin'?`<div class="field"><label for="c_files">📷 صور فواتير اليوم (إثبات — اختياري)${(c.files||[]).length?` — فيه ${c.files.length} متسجلة، اللي هتضيفه هيتزود`:''}</label><input id="c_files" type="file" accept="image/*" multiple></div>`:''}
    <div id="c_checks"></div>
    <div class="row"><button class="btn" type="button" id="c_save">${editClosing?'احفظ التعديل':'سجّل التقفيل'}</button>${editClosing?'<button class="btn sec" type="button" id="c_cancel">إلغاء</button>':''}</div>
   </div>`;
@@ -620,7 +621,7 @@ function viewClosings(){
   return `${can('write')&&!editClosing?pasteCard():''}${can('write')?closingForm(editClosing):'<p class="note">الحساب ده مشاهدة بس.</p>'}
   <div class="card"><div class="toolbar">${monthPicker()}${can()?'<button class="btn sec small noprint" type="button" id="c_csv">تنزيل Excel (CSV)</button>':''}</div>
   <div class="tablewrap"><table><thead><tr><th>اليوم</th><th class="n">كاش</th><th class="n">فيزا</th><th class="n">كيتا</th><th class="n">طلبات</th><th class="n">الإجمالي</th><th class="n">بلدي</th><th class="n">فينو</th><th class="n">بقالة</th><th class="n">عرض</th><th class="n">الخزنة</th><th>الخزنة</th><th class="n">زيادة</th><th>ملاحظات</th><th class="noprint"></th></tr></thead><tbody>
-  ${list.map(c=>{const sc=safeCheck(c);return `<tr><td>${dd(c.date)}</td><td class="n">${f0(c.cash)}</td><td class="n">${f0(c.visa)}</td><td class="n">${f0(c.keeta)}</td><td class="n">${f0(c.talabat)}</td><td class="n"><b>${f0(closingTotal(c))}</b></td><td class="n">${f0(c.baladi)}</td><td class="n">${f0(c.fino)}</td><td class="n">${f0(c.grocery)}</td><td class="n">${c.offer?f0(c.offer):''}</td><td class="n">${f0(c.safe)}</td><td>${sc==null?'':Math.abs(sc.diff)<0.5?'<span class="tag ok">مظبوطة</span>':`<span class="tag bad">${fmt(sc.diff)}</span>`}</td><td class="n">${c.surplus?f0(c.surplus):''}</td><td class="note" style="min-width:220px">${esc(c.notes||'')}</td><td class="noprint">${can('write')?`<div class="actions"><button class="iconbtn" data-ed="${c.id}">تعديل</button>${ME.role==='admin'?`<button class="iconbtn" data-del="${c.id}">مسح</button>`:''}</div>`:''}</td></tr>`}).join('')}
+  ${list.map(c=>{const sc=safeCheck(c);return `<tr><td>${dd(c.date)}</td><td class="n">${f0(c.cash)}</td><td class="n">${f0(c.visa)}</td><td class="n">${f0(c.keeta)}</td><td class="n">${f0(c.talabat)}</td><td class="n"><b>${f0(closingTotal(c))}</b></td><td class="n">${f0(c.baladi)}</td><td class="n">${f0(c.fino)}</td><td class="n">${f0(c.grocery)}</td><td class="n">${c.offer?f0(c.offer):''}</td><td class="n">${f0(c.safe)}</td><td>${sc==null?'':Math.abs(sc.diff)<0.5?'<span class="tag ok">مظبوطة</span>':`<span class="tag bad">${fmt(sc.diff)}</span>`}</td><td class="n">${c.surplus?f0(c.surplus):''}</td><td class="note" style="min-width:220px">${esc(c.notes||'')}${filesTag(c,'data-cinv')}</td><td class="noprint">${can('write')?`<div class="actions"><button class="iconbtn" data-ed="${c.id}">تعديل</button>${ME.role==='admin'?`<button class="iconbtn" data-del="${c.id}">مسح</button>`:''}</div>`:''}</td></tr>${CL_INV===c.id?filesRow(c,15):''}`}).join('')}
   </tbody><tfoot><tr><td>الإجمالي</td><td class="n">${f0(t('cash'))}</td><td class="n">${f0(t('visa'))}</td><td class="n">${f0(t('keeta'))}</td><td class="n">${f0(t('talabat'))}</td><td class="n">${f0(list.reduce((s,c)=>s+closingTotal(c),0))}</td><td class="n">${f0(t('baladi'))}</td><td class="n">${f0(t('fino'))}</td><td class="n">${f0(t('grocery'))}</td><td class="n">${f0(t('offer'))}</td><td></td><td></td><td class="n">${f0(t('surplus'))}</td><td></td><td class="noprint"></td></tr></tfoot></table></div></div>`;
 }
 function readClosing(){const g=id=>$('#'+id).value;const o={date:g('c_date')};['cash','visa','keeta','talabat','baladi','fino','grocery','offer','safe','surplus'].forEach(k=>{const v=g('c_'+k).trim();o[k]=v===''?null:num(v)});o.notes=g('c_notes').trim();return o}
@@ -636,16 +637,19 @@ function liveChecks(){
 }
 function bindClosings(){
   document.querySelectorAll('#view input,#view textarea').forEach(i=>i.addEventListener('input',liveChecks));liveChecks();
-  const sv=$('#c_save');if(sv)sv.onclick=()=>{
+  const sv=$('#c_save');if(sv)sv.onclick=async()=>{
     const c=readClosing();if(!c.date){toast('اكتب التاريخ');return}
     if(closingTotal(c)<=0){toast('اكتب أرقام المبيعات');return}
     const dup=DB.closings.find(x=>x.date===c.date&&(!editClosing||x.id!==editClosing.id));
     if(dup&&!confirm('يوم '+dd(c.date)+' متسجل قبل كده. تسجله تاني؟'))return;
+    let up=[];try{sv.disabled=true;sv.textContent='بيرفع الفواتير…';up=await upFiles($('#c_files'))}catch(er){sv.disabled=false;sv.textContent='سجّل التقفيل';toast(er.message||String(er));return}
+    if(up.length)c.files=((editClosing&&editClosing.files)||[]).concat(up);
     if(editClosing){Object.assign(DB.closings.find(x=>x.id===editClosing.id),c);logAct('عدّل تقفيل '+c.date)}
     else{c.id=rid();DB.closings.push(c);logAct('سجّل تقفيل '+c.date)}
     editClosing=null;MONTH=monthOf(c.date);save();toast('اتسجل ✓');render();
   };
   const cc=$('#c_cancel');if(cc)cc.onclick=()=>{editClosing=null;render()};
+  document.querySelectorAll('[data-cinv]').forEach(b=>b.onclick=()=>{CL_INV=CL_INV===b.dataset.cinv?null:b.dataset.cinv;render()});
   document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{editClosing=DB.closings.find(x=>x.id===b.dataset.ed);render();scrollTo(0,0)});
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const c=DB.closings.find(x=>x.id===b.dataset.del);if(confirm('تمسح تقفيل يوم '+dd(c.date)+'؟ مش هيرجع.')){DB.closings=DB.closings.filter(x=>x!==c);logAct('مسح تقفيل '+c.date);save();render()}});
   if($('#c_csv'))$('#c_csv').onclick=()=>csv('تقفيلات '+MONTH,['التاريخ','كاش','فيزا','كيتا','طلبات','الإجمالي','بلدي','فينو','بقالة','عرض','الخزنة','زيادة','ملاحظات'],DB.closings.filter(c=>monthOf(c.date)===MONTH).sort(byDate).map(c=>[c.date,c.cash,c.visa,c.keeta,c.talabat,closingTotal(c),c.baladi,c.fino,c.grocery,c.offer,c.safe,c.surplus,c.notes]));
@@ -653,6 +657,12 @@ function bindClosings(){
 
 /* ================= EXPENSES ================= */
 let editExp=null, expFilter={cat:'',q:''};
+let EXP_INV=null,CL_INV=null;
+async function upFiles(inp){const fl=[...((inp&&inp.files)||[])];if(!fl.length)return [];let A=null;try{A=await window.claude.use('assets')}catch(e){}if(!A)throw new Error('رفع الصور مش متاح هنا — افتح البرنامج من Claude');
+  const out=[];for(const f of fl){let b=f;if(/^image\//.test(f.type)&&f.type!=='image/svg+xml'){try{const im=await createImageBitmap(f);const sc=Math.min(1,1800/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);b=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.85))}catch(_){b=f}}
+    const r=await A.upload(b);out.push({name:f.name,src:r.url||('/_blob/'+r.id),id:r.id})}return out}
+const filesTag=(x,attr)=>(x.files||[]).length?` <button class="iconbtn" type="button" ${attr}="${x.id}">📎 ${x.files.length>1?x.files.length+' فواتير':'الفاتورة'}</button>`:'';
+const filesRow=(x,cols)=>`<tr><td colspan="${cols}">${(x.files||[]).map(f=>`<img src="${esc(f.src)}" alt="${esc(f.name||'')}" style="width:100%;max-width:700px;border-radius:10px;border:1px solid #e3d5c3;display:block;margin:6px auto">`).join('')}</td></tr>`;
 function viewExpenses(){
   const e=editExp||{date:today(),pay:'كاش'};
   let list=DB.expenses.filter(x=>monthOf(x.date)===MONTH).sort(byDate).reverse();
@@ -668,6 +678,7 @@ function viewExpenses(){
    </div>
    <div class="field"><label for="e_desc">البيان (لسحب شريك اكتب: سحب + اسم الشريك · لسلفة اكتب اسم العامل كامل)</label><input id="e_desc" value="${esc(e.desc||'')}"></div>
    <div class="field"><label for="e_notes">ملاحظات</label><input id="e_notes" value="${esc(e.notes||'')}"></div>
+   ${ME&&ME.role==='admin'?`<div class="field"><label for="e_files">📷 صورة الفاتورة (اختياري)${(e.files||[]).length?` — فيه ${e.files.length} متسجلة، اللي هتضيفه هيتزود`:''}</label><input id="e_files" type="file" accept="image/*" multiple></div>`:''}
    <div id="e_checks"></div>
    <div class="row"><button class="btn" type="button" id="e_save">${editExp?'احفظ التعديل':'سجّل المصروف'}</button>${editExp?'<button class="btn sec" type="button" id="e_cancel">إلغاء</button>':''}</div></div>`:''}
   <div class="card"><div class="toolbar">${monthPicker()}
@@ -675,17 +686,20 @@ function viewExpenses(){
     <div class="field"><label for="f_q">بحث</label><input id="f_q" value="${esc(expFilter.q)}" placeholder="كلمة من البيان"></div>
     ${can()?'<button class="btn sec small noprint" type="button" id="e_csv">تنزيل Excel (CSV)</button>':''}</div>
   <div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>النوع</th><th>البيان</th><th class="n">المبلغ</th><th>الدفع</th><th>ملاحظات</th><th class="noprint"></th></tr></thead><tbody>
-  ${list.map(x=>`<tr><td>${dd(x.date)}</td><td><span class="tag">${esc(x.cat)}</span></td><td>${esc(x.desc)}</td><td class="n">${fmt(x.amount)}</td><td>${esc(x.pay)}</td><td class="note">${esc(x.notes||'')}</td><td class="noprint">${can('write')?`<div class="actions"><button class="iconbtn" data-ee="${x.id}">تعديل</button>${ME.role==='admin'?`<button class="iconbtn" data-edel="${x.id}">مسح</button>`:''}</div>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="note">مفيش مصروفات</td></tr>'}
+  ${list.map(x=>`<tr><td>${dd(x.date)}</td><td><span class="tag">${esc(x.cat)}</span></td><td>${esc(x.desc)}</td><td class="n">${fmt(x.amount)}</td><td>${esc(x.pay)}</td><td class="note">${esc(x.notes||'')}${filesTag(x,'data-einv')}</td><td class="noprint">${can('write')?`<div class="actions"><button class="iconbtn" data-ee="${x.id}">تعديل</button>${ME.role==='admin'?`<button class="iconbtn" data-edel="${x.id}">مسح</button>`:''}</div>`:''}</td></tr>${EXP_INV===x.id?filesRow(x,7):''}`).join('')||'<tr><td colspan="7" class="note">مفيش مصروفات</td></tr>'}
   </tbody><tfoot><tr><td colspan="3">الإجمالي (${list.length})</td><td class="n">${fmt(tot)}</td><td colspan="3"></td></tr></tfoot></table></div></div>`;
 }
 function readExp(){return {date:$('#e_date').value,cat:$('#e_cat').value,amount:num($('#e_amount').value),pay:$('#e_pay').value,desc:$('#e_desc').value.trim(),notes:$('#e_notes').value.trim()}}
 function expChecks(){if(!$('#e_checks'))return;const e=readExp();const d=DB.expenses.filter(x=>x.date===e.date&&Math.abs(num(x.amount)-e.amount)<0.01&&e.amount>0&&(!editExp||x.id!==editExp.id));$('#e_checks').innerHTML=d.length?`<div class="check warn">فيه مصروف بنفس المبلغ في نفس اليوم: «${esc(d[0].desc)}» — اتأكد إنه مش متكرر.</div>`:''}
 function bindExpenses(){
   ['e_date','e_amount','e_desc'].forEach(id=>{const x=$('#'+id);if(x)x.addEventListener('input',expChecks)});expChecks();
-  const sv=$('#e_save');if(sv)sv.onclick=()=>{const e=fixPartnerDesc(readExp());if(!e.date||!e.amount||!e.desc){toast('اكتب التاريخ والمبلغ والبيان');return}
+  const sv=$('#e_save');if(sv)sv.onclick=async()=>{const e=fixPartnerDesc(readExp());if(!e.date||!e.amount||!e.desc){toast('اكتب التاريخ والمبلغ والبيان');return}
+    let up=[];try{sv.disabled=true;sv.textContent='بيرفع الفاتورة…';up=await upFiles($('#e_files'))}catch(er){sv.disabled=false;sv.textContent='سجّل';toast(er.message||String(er));return}
+    if(up.length)e.files=((editExp&&editExp.files)||[]).concat(up);
     if(editExp){Object.assign(DB.expenses.find(x=>x.id===editExp.id),e);logAct('عدّل مصروف '+e.desc+' '+e.amount)}else{e.id=rid();DB.expenses.push(e);logAct('سجّل مصروف '+e.desc+' '+e.amount)}
     editExp=null;MONTH=monthOf(e.date);save();toast('اتسجل ✓');render()};
   const cc=$('#e_cancel');if(cc)cc.onclick=()=>{editExp=null;render()};
+  document.querySelectorAll('[data-einv]').forEach(b=>b.onclick=()=>{EXP_INV=EXP_INV===b.dataset.einv?null:b.dataset.einv;render()});
   document.querySelectorAll('[data-ee]').forEach(b=>b.onclick=()=>{editExp=DB.expenses.find(x=>x.id===b.dataset.ee);render();scrollTo(0,0)});
   document.querySelectorAll('[data-edel]').forEach(b=>b.onclick=()=>{const e=DB.expenses.find(x=>x.id===b.dataset.edel);if(confirm('تمسح «'+e.desc+'» ('+fmt(e.amount)+')؟')){DB.expenses=DB.expenses.filter(x=>x!==e);logAct('مسح مصروف '+e.desc);save();render()}});
   $('#f_cat').onchange=ev=>{expFilter.cat=ev.target.value;render()};
@@ -978,7 +992,7 @@ function stRender(){const o=$('#st_out');if(!o)return;
     r.status='ok';STF=null;logAct('سجّل من الكشف: '+desc+' '+(r.debit||r.credit));save();toast('اتسجل ✓');stRender()})}
 
 /* ================= AI CHAT (admin, cloud only) ================= */
-let AIH=[],AIP=[],AIBUSY=false,AIIMG=null,SAMPLE=null,DICT=null;
+let AIH=[],AIP=[],AIBUSY=false,AIIMG=null,AILASTIMG=null,SAMPLE=null,DICT=null;
 function aiCtx(){const S=DB.settings||{};return `النهارده ${today()}. الشهر الحالي ${MONTH}. العمال: ${(S.salaries||[]).map(w=>w.name+' (مرتب '+w.salary+')').join('، ')}. الشركاء: ${(S.partners||[]).join('، ')}. أنواع المصروفات المسموحة: ${CATS.join('، ')}. طرق الدفع: ${PAYS.join('، ')}.`}
 const AI_SYS=`إنت مساعد حسابات مخبز بنها في أبوظبي. صاحب المخبز (فاروق) بيكلمك بالمصري. رد بالمصري، باختصار وبوضوح.
 مهمتك: (1) تسجيل مصروفات من كلامه أو من صورة فاتورة — استخدم أداة propose_expense لكل مصروف، ومتقولش إنه اتسجل: هو بيظهرله كارت ويدوس «سجّل» بنفسه. (2) الرد على أسئلة عن الأرقام — استخدم الأدوات تجيب البيانات، ومتألفش أرقام.
@@ -990,7 +1004,7 @@ function aiTools(){return [
  {name:'salaries',description:'المرتبات والسلف والباقي لكل عامل في الشهر الحالي',inputSchema:{type:'object',properties:{}},execute:()=>{const S=DB.settings||{},adv=DB.expenses.filter(e=>monthOf(e.date)===MONTH&&e.cat==='سلف رواتب');return (S.salaries||[]).map(w=>{const s=salaryFor(w,MONTH).s,a=adv.filter(e=>normAr(e.desc||'').includes(normAr(w.name))).reduce((x,e)=>x+num(e.amount),0);return {name:w.name,salary:s,advances:a,left:Math.round((s-a)*100)/100}})}},
  {name:'money_now',description:'رصيد البنك والخزنة دلوقتي',inputSchema:{type:'object',properties:{}},execute:()=>{const m=moneyNow();return {bank:m.bank&&m.bank.now,safe:m.safe&&m.safe.now}}},
  {name:'find_similar',description:'يدور على مصروفات بنفس المبلغ تقريباً في خلال يومين من التاريخ',inputSchema:{type:'object',properties:{amount:{type:'number'},date:{type:'string'}},required:['amount']},execute:i=>DB.expenses.filter(e=>Math.abs(num(e.amount)-i.amount)<=1&&(!i.date||Math.abs((new Date(e.date)-new Date(i.date))/864e5)<=2)).map(e=>[e.date,e.cat,e.desc,e.amount,e.pay])},
- {name:'propose_expense',description:'يقترح مصروف يظهر لصاحب المخبز كارت يأكده — مش بيتسجل لوحده',inputSchema:{type:'object',properties:{date:{type:'string'},cat:{type:'string',enum:CATS},desc:{type:'string'},amount:{type:'number'},pay:{type:'string',enum:PAYS},notes:{type:'string'}},required:['date','cat','desc','amount','pay']},execute:i=>{AIP.push(Object.assign({pid:rid()},i));renderAIP();return 'اتعرض عليه كارت للتأكيد'}}
+ {name:'propose_expense',description:'يقترح مصروف يظهر لصاحب المخبز كارت يأكده — مش بيتسجل لوحده',inputSchema:{type:'object',properties:{date:{type:'string'},cat:{type:'string',enum:CATS},desc:{type:'string'},amount:{type:'number'},pay:{type:'string',enum:PAYS},notes:{type:'string'}},required:['date','cat','desc','amount','pay']},execute:i=>{AIP.push(Object.assign({pid:rid(),img:AILASTIMG},i));renderAIP();return 'اتعرض عليه كارت للتأكيد'}}
 ]}
 function viewAI(){if(!ME||ME.role!=='admin')return '<div class="card"><p class="note">الصفحة دي للأدمن بس.</p></div>';
   return `<div class="card"><h2>💬 اسأل Claude</h2><p class="note">اكتب زي ما بتكتب في الشات: «غاز 250 كاش النهارده»، «سلفة سمكة 100 تاب تاب»، «صرفنا كام بقالة الشهر ده؟» — أو صوّر فاتورة. مفيش حاجة بتتسجل غير لما تدوس «سجّل».</p>
@@ -1005,11 +1019,11 @@ function renderAILog(){const L=$('#ai_log');if(!L)return;L.innerHTML='';AIH.forE
 function renderAIP(){const P=$('#ai_prop');if(!P)return;P.innerHTML='';AIP.forEach(p=>{const c=document.createElement('div');c.className='card';c.style.cssText='margin:6px 0;border:2px solid #B85C38';
   const tx=document.createElement('div');tx.textContent=`${p.date} · ${p.cat} · ${p.desc} · ${fmt(p.amount)} · ${p.pay}${p.notes?' · '+p.notes:''}`;c.appendChild(tx);
   const row=document.createElement('div');row.style.cssText='display:flex;gap:6px;margin-top:6px';const ok=document.createElement('button');ok.className='btn';ok.type='button';ok.textContent='سجّل ✓';const no=document.createElement('button');no.className='btn sec';no.type='button';no.textContent='إلغاء';
-  ok.onclick=()=>{DB.expenses.push(fixPartnerDesc({id:rid(),date:p.date,cat:p.cat,desc:p.desc,amount:num(p.amount),pay:p.pay,notes:(p.notes?p.notes+' · ':'')+'من شات Claude'}));logAct('سجّل من الشات: '+p.desc+' '+p.amount);save();AIP=AIP.filter(x=>x!==p);AIH.push({role:'assistant',content:'✓ اتسجل: '+p.desc+' '+fmt(p.amount)});renderAILog();renderAIP();toast('اتسجل ✓')};
+  ok.onclick=async()=>{const ex=fixPartnerDesc({id:rid(),date:p.date,cat:p.cat,desc:p.desc,amount:num(p.amount),pay:p.pay,notes:(p.notes?p.notes+' · ':'')+'من شات Claude'});if(p.img){try{ok.disabled=true;ok.textContent='بيرفع الفاتورة…';const A=await window.claude.use('assets');const r=await A.upload(p.img);ex.files=[{name:'فاتورة.jpg',src:r.url||('/_blob/'+r.id),id:r.id}]}catch(e){}}DB.expenses.push(ex);logAct('سجّل من الشات: '+p.desc+' '+p.amount);save();AIP=AIP.filter(x=>x!==p);AIH.push({role:'assistant',content:'✓ اتسجل: '+p.desc+' '+fmt(p.amount)});renderAILog();renderAIP();toast('اتسجل ✓')};
   no.onclick=()=>{AIP=AIP.filter(x=>x!==p);renderAIP()};row.append(ok,no);c.appendChild(row);P.appendChild(c)})}
 async function aiSend(){if(AIBUSY)return;const inp=$('#ai_in'),q=inp.value.trim();if(!q&&!AIIMG)return;$('#ai_err').textContent='';
   if(!SAMPLE){try{SAMPLE=await window.claude.use('sample')}catch(e){}}if(!SAMPLE){$('#ai_err').textContent='الشات مش متاح هنا — افتح البرنامج من Claude.';return}
-  AIBUSY=true;$('#ai_send').disabled=true;const img=AIIMG;AIIMG=null;$('#ai_imgprev').textContent='';
+  AIBUSY=true;$('#ai_send').disabled=true;const img=AIIMG;AIIMG=null;AILASTIMG=img||null;$('#ai_imgprev').textContent='';
   AIH.push({role:'user',content:(q||'دي صورة فاتورة، طلّع منها المصروف')+(img?' 📷':'')});inp.value='';renderAILog();
   const ph={role:'assistant',content:'بيفكر…'};AIH.push(ph);renderAILog();
   const msgs=[{role:'user',content:AI_SYS+'\n\n'+aiCtx()+'\n\nأول رسالة:'},{role:'assistant',content:'تمام، اتفضل.'}].concat(AIH.slice(0,-1).slice(-12).map(m=>({role:m.role,content:m.content})));
