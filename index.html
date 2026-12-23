@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798004998'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798005506'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -379,7 +379,7 @@ $('#lr_file').onchange=()=>{const f=$('#lr_file').files[0];if(!f)return;const r=
 $('#logoutBtn').addEventListener('click',()=>{if(CLOUD&&ME){saveQ.then(()=>{ME=null;cloudLogin()});return}lockNow()});
 document.addEventListener('visibilitychange',()=>{});
 /* ================= app shell ================= */
-const TABS=[["summary","الملخص"],["charts","التحليل"],["closings","التقفيل اليومي"],["expenses","المصروفات"],["incomes","دخل تاني"],["partners","الشركاء والإيجار"],["suppliers","الموردين والأسعار"],["staff","العمال"],["docs","📁 المستندات"],["ai","💬 اسأل Claude"],["settings","الإعدادات والنسخ الاحتياطي"]];
+const TABS=[["summary","الملخص"],["charts","التحليل"],["closings","التقفيل اليومي"],["expenses","المصروفات"],["incomes","دخل تاني"],["partners","الشركاء والإيجار"],["suppliers","الموردين والأسعار"],["staff","العمال"],["bank","💳 نسبة البنك"],["docs","📁 المستندات"],["ai","💬 اسأل Claude"],["settings","الإعدادات والنسخ الاحتياطي"]];
 function bindGSearch(){const g=$('#gsearch');if(!g||g.dataset.b)return;g.dataset.b=1;let tm;g.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>{SQ=g.value;render()},250)})}
 function startApp(){bindGSearch();
   TAB='summary';editClosing=null;editExp=null;MONTH=null;
@@ -390,7 +390,7 @@ function startApp(){bindGSearch();
   drawWM();clearInterval(wmT);wmT=setInterval(drawWM,30000);bump();
   renderTabs();render();
 }
-const VIEW_TABS=[["charts","التحليل"],["closings","التقفيل اليومي"],["expenses","المصروفات"],["incomes","دخل تاني"],["partners","الشركاء والإيجار"],["suppliers","الموردين والأسعار"],["staff","العمال"],["docs","📁 المستندات"]];
+const VIEW_TABS=[["charts","التحليل"],["closings","التقفيل اليومي"],["expenses","المصروفات"],["incomes","دخل تاني"],["partners","الشركاء والإيجار"],["suppliers","الموردين والأسعار"],["staff","العمال"],["bank","💳 نسبة البنك"],["docs","📁 المستندات"]];
 function allowedTab(k){if(!ME)return false;if(k==='ai')return ME.role==='admin';if(ME.role==='admin'||k==='summary'||k==='settings')return true;return !ME.tabs||ME.tabs.includes(k)}
 /* ---------- protections: watermark, auto-lock, no copy ---------- */
 const IDLE_MS=60000;let idleT=null,wmT=null;
@@ -444,6 +444,7 @@ function render(){
   else if(TAB==='staff')v.innerHTML=viewStaff();
   else if(TAB==='ai')v.innerHTML=viewAI();
   else if(TAB==='docs')v.innerHTML=viewDocs();
+  else if(TAB==='bank')v.innerHTML=viewBank();
   else v.innerHTML=viewSettings();
   bindMonth();
   if(TAB==='closings'){bindClosings();bindPaste()}
@@ -453,6 +454,7 @@ function render(){
   if(TAB==='staff')bindStaff();
   if(TAB==='ai')bindAI();
   if(TAB==='docs')bindDocs();
+  if(TAB==='bank')bindBank();
   if(TAB==='summary')bindAlerts();
   if(TAB==='settings')bindSettings();
 }
@@ -819,6 +821,40 @@ function bindDocs(){const ad=$('#doc_add');if(ad)ad.onclick=()=>{DOC_FORM=DOC_FO
   document.querySelectorAll('[data-docedit]').forEach(b=>b.onclick=()=>{const d=(DB.settings.bizdocs||[]).find(x=>x.id===b.dataset.docedit);DOC_FORM=Object.assign({},d);render();scrollTo(0,0)});
   document.querySelectorAll('[data-docdel]').forEach(b=>b.onclick=()=>{const L=DB.settings.bizdocs||[],d=L.find(x=>x.id===b.dataset.docdel);if(!d)return;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='متأكد؟ دوس تاني للمسح';return}DB.settings.bizdocs=L.filter(x=>x!==d);logAct('مسح مستند: '+d.title);save();DOC_OPEN=null;render()});
   document.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>{DOC_OPEN=DOC_OPEN===b.dataset.doc?null:b.dataset.doc;render()})}
+
+/* ================= BANK RATE PAGE ================= */
+function bankRate(){const S=DB.settings||{},VS=S.visaSett||{},exp=num(S.visaRate)||0;
+  const rows=DB.closings.filter(c=>VS[c.date]!=null&&num(c.visa)>0).sort(byDate).map(c=>({date:c.date,visa:num(c.visa),sett:num(VS[c.date])}));
+  let cs=0,cb=0;rows.forEach(r=>{cs+=r.visa;cb+=r.sett;r.cut=r.visa-r.sett;r.p=r.cut/r.visa*100;r.cs=cs;r.cb=cb;r.cp=(cs-cb)/cs*100});
+  const L7=rows.slice(-7),s7=L7.reduce((a,r)=>a+r.visa,0),b7=L7.reduce((a,r)=>a+r.sett,0);
+  const pend=DB.closings.filter(c=>VS[c.date]==null&&num(c.visa)>0&&c.date>=((rows[0]||{}).date||'')).sort(byDate);
+  return {rows,exp,cs,cb,cut:cs-cb,p:cs?(cs-cb)/cs*100:0,p7:s7?(s7-b7)/s7*100:0,s7,b7,extra:exp?Math.max(0,(cs-cb)-cs*exp/100):0,pend}}
+function viewBank(){const R=bankRate(),AD=ME&&ME.role==='admin',ds=x=>x.split('-').reverse().join('/');
+  if(!R.rows.length)return '<div class="card"><h2>💳 نسبة البنك</h2><p class="note">لسه مفيش تسويات فيزا متسجلة.</p></div>';
+  const NR=!R.exp;const col=p=>NR?'inherit':p<=R.exp+0.3?'#2E7D5B':p<=R.exp+1?'#B9770E':'#C0392B',tag=p=>NR?'':p<=R.exp+0.3?'✓ طبيعي':p<=R.exp+1?'⚠️ أعلى شوية':'🔴 عالي',f1=p=>p.toFixed(2)+'%';
+  const first=R.rows[0].date,last=R.rows[R.rows.length-1].date,bad=R.rows.filter(r=>r.p>(R.exp||R.p)+3);
+  const msg=`السلام عليكم،
+بخصوص ماكينة الدفع (Network) لمخبز بنها — حساب ADCB رقم 14220696820001.
+من ${ds(first)} لحد ${ds(last)}: إجمالي مبيعات الفيزا على الماكينة ${fmt(R.cs)} درهم، واللي نزل الحساب ${fmt(R.cb)} درهم، يعني اتخصم ${fmt(R.cut)} درهم (${f1(R.p)}).
+${NR?'':`النسبة المتفق عليها ${f1(R.exp)}، يعني المفروض الخصم يكون حوالي ${fmt(R.cs*R.exp/100)} درهم — الفرق ${fmt(R.extra)} درهم.\n`}${bad.length?'أيام نزلت أقل من المتوقع: '+bad.map(r=>`${ds(r.date)} (الماكينة ${fmt(r.visa)} — نزل ${fmt(r.sett)})`).join('، ')+'.\n':''}برجاء مراجعة الخصومات وإرسال كشف تفصيلي بالعمولات.
+شكراً`;
+  return `<div class="card"><h2>💳 نسبة البنك على الفيزا</h2>
+  <p class="note">بنقارن فيزا اليومية باللي نزل في الحساب فعلاً. <b>الأيام لوحدها بتتلخبط</b> (الماكينة بتقفل في وقت غير اليومية، فيوم يطلع زيادة ويوم ناقص) — <b>الحكم على «من أول الشهر»</b>.</p>
+  <div class="kpis" style="margin:8px 0">
+   <div class="kpi main" style="border-color:${col(R.p)}"><div class="l">النسبة من أول الشهر</div><div class="v" style="color:${col(R.p)}">${f1(R.p)}</div><div class="s">${NR?'النسبة المتفق عليها مش متسجلة':tag(R.p)+' · المتفق عليه '+f1(R.exp)}</div></div>
+   <div class="kpi"><div class="l">اتخصم لحد ${dd(last)}</div><div class="v">${fmt(R.cut)}</div><div class="s">من ${fmt(R.cs)} فيزا</div></div>
+   <div class="kpi"><div class="l">آخر 7 أيام</div><div class="v" style="color:${col(R.p7)}">${f1(R.p7)}</div><div class="s">${tag(R.p7)}</div></div>
+   ${NR?'':`<div class="kpi"><div class="l">زيادة عن المتفق عليه</div><div class="v" style="color:${R.extra>50?'#C0392B':'inherit'}">${fmt(R.extra)}</div><div class="s">${R.extra>50?'لو استمرت كلّم البنك':'في الحدود'}</div></div>`}
+  </div>
+  ${R.pend.length?`<p class="note">⏳ لسه منزلتش: ${R.pend.map(c=>`${dd(c.date)} (${fmt(c.visa)})`).join('، ')}</p>`:''}
+  ${AD?`<div style="display:flex;gap:6px;align-items:center;margin:6px 0"><label class="note">النسبة المتفق عليها مع البنك %</label><input id="br_rate" type="number" step="0.01" value="${R.exp||''}" placeholder="مثلاً 1.9" style="width:90px;padding:6px;border-radius:8px;border:1px solid #e3d5c3"><button type="button" class="btn sec" id="br_save">حفظ</button></div>`:''}
+  <div class="tablewrap"><table><thead><tr><th>اليوم</th><th class="n">على الماكينة</th><th class="n">نزل البنك</th><th class="n">الفرق</th><th class="n">نسبة اليوم</th><th class="n">من أول الشهر</th></tr></thead><tbody>
+  ${R.rows.map(r=>`<tr><td>${dd(r.date)}</td><td class="n">${fmt(r.visa)}</td><td class="n">${fmt(r.sett)}</td><td class="n">${fmt(r.cut)}</td><td class="n" style="color:${r.p>(R.exp||R.p)+3?'#C0392B':r.p<0?'#2E7D5B':'inherit'}">${r.p.toFixed(1)}%</td><td class="n" style="color:${col(r.cp)}"><b>${f1(r.cp)}</b></td></tr>`).join('')}
+  </tbody></table></div>
+  <p class="note">نسبة اليوم بالسالب = نزل أكتر من يومية اليوم ده (جزء من مبيعات اليوم اللي قبله). بيتحدّث مع كل كشف حساب.</p></div>
+  ${AD?`<div class="card"><h3>📋 رسالة جاهزة للبنك / Network</h3><p class="note">لو النسبة عالية، انسخ الرسالة دي وابعتها.</p><textarea id="br_msg" rows="9" style="width:100%;padding:10px;border-radius:10px;border:1px solid #e3d5c3;font-size:14px;line-height:1.7">${esc(msg)}</textarea><button type="button" class="btn" id="br_copy" style="margin-top:6px">نسخ الرسالة</button></div>`:''}`}
+function bindBank(){const s=$('#br_save');if(s)s.onclick=()=>{const v=num($('#br_rate').value);if(!(v>0&&v<10)){toast('اكتب نسبة صح');return}ensureSettings();DB.settings.visaRate=v;logAct('نسبة البنك المتفق عليها: '+v+'%');save();toast('اتحفظ ✓');render()};
+  const c=$('#br_copy');if(c)c.onclick=async()=>{const t=$('#br_msg');try{await navigator.clipboard.writeText(t.value);toast('اتنسخت ✓')}catch(e){t.select();toast('حدد الكلام وانسخه')}}}
 
 /* ================= BANK STATEMENT RECONCILE (admin) ================= */
 let STMT=null,STBUSY=false;
