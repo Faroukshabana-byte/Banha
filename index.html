@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798106809'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798111034'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -89,6 +89,7 @@ body.viewer{-webkit-user-select:none;user-select:none}
 body.viewer input,body.viewer textarea{-webkit-user-select:text;user-select:text}
 @media print{body.viewer *{display:none!important}body.viewer:after{content:"الطباعة مقفولة";display:block;font-size:24px;padding:40px}}
 .tabchk{display:flex;gap:10px;flex-wrap:wrap;font-size:13px}.tabchk label{display:inline-flex;gap:4px;align-items:center;cursor:pointer}
+button.wtog{background:none;border:0;padding:2px 0;color:#B85C38;font-size:13px;cursor:pointer;font-family:inherit}
 </style>
 </head>
 <body>
@@ -560,11 +561,11 @@ function viewSummary(){
     <div class="kpi main"><div class="l">ربح الشغل</div><div class="v">${fmt(c.profit)}</div><div class="s">الدخل − المصروفات</div></div>
   </div>
   ${(()=>{const S=DB.settings||{},L=(S.salaries||[]);const adv=DB.expenses.filter(e=>monthOf(e.date)===MONTH&&e.cat==='سلف رواتب');
-    const dimM=new Date(+MONTH.slice(0,4),+MONTH.slice(5,7),0).getDate();const by=L.map(w=>{const mine=adv.filter(e=>normAr(e.desc||'').includes(normAr(w.name)));const sf=salaryFor(w,MONTH);let s=sf.s,note=sf.note?' ('+sf.note+')':'';return {n:w.name+note,s,a:mine.reduce((x,e)=>x+num(e.amount),0),k:mine.length}});
+    const dimM=new Date(+MONTH.slice(0,4),+MONTH.slice(5,7),0).getDate();const by=L.map(w=>{const mine=adv.filter(e=>normAr(e.desc||'').includes(normAr(w.name)));const sf=salaryFor(w,MONTH);let s=sf.s;return {n:w.name,note:sf.note||'',full:num(w.salary),adv:mine.slice().sort(byDate),s,a:mine.reduce((x,e)=>x+num(e.amount),0),k:mine.length}});
     const other=adv.filter(e=>!L.some(w=>normAr(e.desc||'').includes(normAr(w.name))));
     const tS=by.reduce((x,r)=>x+r.s,0),tA=by.reduce((x,r)=>x+r.a,0);
-    return `<div class="card"><h2>المرتبات والسلف — ${monthName(MONTH)}</h2><div class="tablewrap"><table><thead><tr><th>العامل</th><th class="n">المرتب</th><th class="n">خد سلف</th><th class="n">الباقي له آخر الشهر</th></tr></thead><tbody>
-    ${by.map(r=>`<tr><td>${esc(r.n)}</td><td class="n">${fmt(r.s)}</td><td class="n">${r.a?fmt(r.a)+(r.k>1?' ('+r.k+' مرات)':''):'—'}</td><td class="n ${r.s-r.a<0?'neg':''}">${fmt(r.s-r.a)}</td></tr>`).join('')}
+    return `<div class="card"><h2>المرتبات والسلف — ${monthName(MONTH)}</h2><div class="tablewrap"><table><thead><tr><th>العامل</th><th class="n">المرتب</th><th class="n">السلف</th><th class="n">الباقي</th></tr></thead><tbody>
+    ${by.map((r,ri)=>`<tr><td><b>${esc(r.n)}</b>${r.note||r.adv.length?`<br><button type="button" class="wtog" data-wtog="${ri}">▾ التفاصيل</button>`:''}</td><td class="n">${fmt(r.s)}</td><td class="n">${r.a?fmt(r.a):'—'}</td><td class="n ${r.s-r.a<0?'neg':''}">${fmt(r.s-r.a)}</td></tr>${r.note||r.adv.length?`<tr class="wdrow hidden" data-wrow="${ri}"><td colspan="4" class="note" style="line-height:1.9;background:#FFF8EE;white-space:normal"><div style="max-width:min(calc(100vw - 100px),640px);white-space:normal;position:sticky;right:0">${r.note?'<b>المرتب الكامل '+fmt(r.full)+'</b> · '+esc(r.note)+'<br>':''}${r.adv.length?'<b>السلف ('+r.adv.length+' مرات):</b> '+r.adv.map(e=>dd(e.date)+' ← '+fmt(e.amount)).join(' · '):''}</div></td></tr>`:''}`).join('')}
     <tr><td><b>الإجمالي</b></td><td class="n"><b>${fmt(tS)}</b></td><td class="n"><b>${fmt(tA)}</b></td><td class="n"><b>${fmt(tS-tA)}</b></td></tr></tbody></table></div>
     ${other.length?`<p class="note">سلف مش معروف صاحبها: ${other.map(e=>esc(e.desc)+' '+f0(e.amount)).join(' · ')}</p>`:''}
     <p class="note">«الباقي له» = اللي هيتصرف له آخر الشهر. السلفة لازم تتسجل باسم العامل («سلفة من الراتب — الاسم») عشان تتخصم صح.</p></div>`})()}
@@ -1337,6 +1338,7 @@ function csv(name,head,rows){const q=v=>{v=v==null?'':String(v);return /[",\n]/.
 try{localStorage.removeItem('banha_bakery_db_v1')}catch(e){}
 ST=loadST();
 if(!window.crypto||!crypto.subtle){document.body.innerHTML='<p style="padding:30px;font-size:18px">افتح البرنامج من Chrome أو Edge.</p>'}else if(window.BANHA_SITE)staticBoot();else if(window.claude&&typeof window.claude.use==='function')cloudBoot();else showLogin();
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-wtog]');if(!b)return;const r=document.querySelector('[data-wrow="'+b.dataset.wtog+'"]');if(!r)return;r.classList.toggle('hidden');b.textContent=r.classList.contains('hidden')?'▾ التفاصيل':'▴ اقفل'});
 </script>
 </body>
 </html>
