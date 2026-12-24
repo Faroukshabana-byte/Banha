@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798018096'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798106634'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -927,14 +927,22 @@ async function stExtract(file){let S=null;try{S=await window.claude.use('sample'
   const ask=`ده كشف حساب بنك (ADCB). طلّع كل الحركات بالترتيب زي ما هي في الكشف، من غير ما تسيب ولا حركة ومن غير ما تألف حاجة.
 رجّع JSON بس بالشكل ده: {"opening":رقم,"closing":رقم,"rows":[{"post":"YYYY-MM-DD","desc":"الوصف كامل زي ما هو","debit":رقم أو 0,"credit":رقم أو 0,"balance":رقم}]}
 post = أول تاريخ في السطر (Date). لو الحركة فيها SETT ومعاها 6 أرقام (زي SETT 191226) لازم تبقى موجودة في desc. debit = المسحوب، credit = الداخل، balance = Running Balance. الأرقام من غير فواصل.`;
-  let parts;if(/pdf/i.test(file.type)||/\.pdf$/i.test(file.name)){const pages=await stPdfText(file);parts=[];for(let i=0;i<pages.length;i+=3)parts.push(pages.slice(i,i+3).join('\n'))}else parts=[null];
+  const SS=DB.settings||{},thr=SS.stmtThrough||'';let parts,preOpen=null;
+  if(/pdf/i.test(file.type)||/\.pdf$/i.test(file.name)){const pages=await stPdfText(file);let all=pages.join('\n');
+    if(thr){const MO={Jan:'01',Feb:'02',Mar:'03',Apr:'04',May:'05',Jun:'06',Jul:'07',Aug:'08',Sep:'09',Oct:'10',Nov:'11',Dec:'12'};const re=/(?:^|\n)\s*\d{1,3}\s+(\d\d)-(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-/g;let m,cut=-1;const ty=+thr.slice(0,4),tm=thr.slice(5,7);
+      while((m=re.exec(all))){const y=MO[m[2]]<tm&&+tm-+MO[m[2]]>6?ty+1:ty;const iso=y+'-'+MO[m[2]]+'-'+m[1];if(iso>thr){cut=m.index;break}}
+      if(cut<0)return {rows:[],opening:null,closing:null,nothingNew:true};
+      const ln=all.lastIndexOf('\n',cut);all=all.slice(Math.max(0,ln-160));if(SS.bank&&SS.bank.date===thr)preOpen=num(SS.bank.amount)}
+    parts=[];for(let i=0;i<all.length;i+=9000)parts.push(all.slice(i,i+9000))}else parts=[null];
   let rows=[],opening=null,closing=null;
   for(let i=0;i<parts.length;i++){$('#st_status').textContent=`بيقرا الكشف… (${i+1}/${parts.length})`;
     const opts={modelTier:'default'};if(parts[i]===null)opts.images=[file];
-    const v=await S.json(parts[i]===null?ask:ask+'\n\nنص الكشف:\n'+parts[i],opts);
+    const q=parts[i]===null?ask:ask+(thr?'\n(الحركات لحد '+thr+' اتراجعت قبل كده — طلّع الحركات اللي بعدها بس)':'')+'\n\nنص الكشف:\n'+parts[i];
+    let v;try{v=await S.json(q,opts)}catch(e){if(e&&(e.code==='not_granted'||e.code==='rate_limited'))throw e;$('#st_status').textContent='النت قطع — بيحاول تاني…';await new Promise(r=>setTimeout(r,2500));v=await S.json(q,opts)}
     if(v&&Array.isArray(v.rows))rows=rows.concat(v.rows);if(v&&v.opening!=null&&opening==null)opening=num(v.opening);if(v&&v.closing!=null)closing=num(v.closing)}
   rows=rows.filter(r=>r&&/^\d{4}-\d\d-\d\d$/.test(r.post||'')).map(r=>({post:r.post,desc:String(r.desc||''),debit:Math.abs(num(r.debit)),credit:Math.abs(num(r.credit)),balance:num(r.balance)}));
   const seen=new Set();rows=rows.filter(r=>{const k=r.post+r.debit+r.credit+r.balance;if(seen.has(k))return false;seen.add(k);return true});
+  if(preOpen!=null)opening=preOpen;
   return {rows,opening,closing}}
 function stMatch(st){const S=DB.settings||{},ign=S.stmtIgnored||{},vs=S.visaSett||{};
   const E=DB.expenses.filter(e=>e.pay!=='كاش'&&num(e.amount)>0).map(e=>({e,used:false})),I=DB.incomes.map(e=>({e,used:false}));
@@ -974,7 +982,7 @@ function stForm(r,i){const ip='style="width:100%;padding:8px;border-radius:8px;b
    ${r.debit?`<select id="stf_pay" ${ip}>${PAYS.map(p=>`<option ${p===pay?'selected':''}>${p}</option>`).join('')}</select>`:''}
    <div style="display:flex;gap:6px"><button type="button" class="btn" data-stsave="${i}">حفظ</button><button type="button" class="btn sec" data-stcancel="1">إلغاء</button></div></div>`}
 async function stRun(file){if(STBUSY)return;STBUSY=true;STMT=null;STF=null;$('#st_status').textContent='بيقرا الكشف…';$('#st_out').innerHTML='';
-  try{const st=await stExtract(file);if(!st.rows.length)throw new Error('مقدرتش أقرا حركات من الملف ده');STMT=stMatch(st);logAct('راجع كشف حساب: '+st.rows.length+' حركة');$('#st_status').textContent=`اتقرا ${st.rows.length} حركة`}
+  try{const st=await stExtract(file);if(st.nothingNew){$('#st_status').textContent='مفيش حركات جديدة في الكشف ده بعد '+dd((DB.settings||{}).stmtThrough)+' ✓';STBUSY=false;return}if(!st.rows.length)throw new Error('مقدرتش أقرا حركات من الملف ده');STMT=stMatch(st);logAct('راجع كشف حساب: '+st.rows.length+' حركة');$('#st_status').textContent=`اتقرا ${st.rows.length} حركة`}
   catch(e){$('#st_status').textContent=e&&e.code==='not_granted'?'محتاج توافق على استخدام Claude من البرنامج.':e&&e.code==='rate_limited'?'استنى شوية وجرّب تاني.':'حصلت مشكلة: '+((e&&e.message)||e)}
   STBUSY=false;stRender()}
 function stRender(){const o=$('#st_out');if(!o)return;
