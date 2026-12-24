@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798106634'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798106809'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -464,6 +464,7 @@ function unpaidDays(w,M){const dim=new Date(+M.slice(0,4),+M.slice(5,7),0).getDa
 function salaryFor(w,M){const dim=new Date(+M.slice(0,4),+M.slice(5,7),0).getDate();let days=dim,notes=[];
   if(w.start&&monthOf(w.start)===M){days=dim-(+w.start.slice(8,10))+1;notes.push('من '+dd(w.start))}else if(w.start&&w.start.slice(0,7)>M){return {s:0,note:'لسه مبدأش'}}
   const u=unpaidDays(w,M);if(u){days-=u;(w.unpaid||[]).filter(r=>r.from.slice(0,7)<=M&&r.to.slice(0,7)>=M).forEach(r=>notes.push((r.why||'إجازة')+' '+dd(r.from)+'–'+dd(r.to)+' ('+u+' يوم مخصومة)'))}
+  const D=(w.deduct||[]).filter(r=>monthOf(r.date)===M);if(D.length){const dd2=D.reduce((s,r)=>s+num(r.days),0);days-=dd2;D.forEach(r=>notes.push('خصم '+(num(r.days)===0.5?'نص يوم':r.days+' يوم')+' '+dd(r.date)+(r.why?' ('+r.why+')':'')))}
   return {s:Math.round(num(w.salary)/dim*days*100)/100,note:notes.length?notes.join(' · ')+' — '+days+' يوم':''}}
 function moneyNow(){
   const S=DB.settings||{},B=S.bank||null;
