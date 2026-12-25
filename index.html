@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798193600'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798196769'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -380,7 +380,7 @@ $('#lr_file').onchange=()=>{const f=$('#lr_file').files[0];if(!f)return;const r=
 $('#logoutBtn').addEventListener('click',()=>{if(CLOUD&&ME){saveQ.then(()=>{ME=null;cloudLogin()});return}lockNow()});
 document.addEventListener('visibilitychange',()=>{});
 /* ================= app shell ================= */
-const TABS=[["summary","الملخص"],["charts","التحليل"],["closings","التقفيل اليومي"],["expenses","المصروفات"],["incomes","دخل تاني"],["partners","الشركاء والإيجار"],["suppliers","الموردين والأسعار"],["staff","العمال"],["bank","💳 البنك والتطبيقات"],["docs","📁 المستندات"],["ai","💬 اسأل Claude"],["settings","الإعدادات والنسخ الاحتياطي"]];
+const TABS=[["summary","الملخص"],["charts","التحليل"],["closings","التقفيل اليومي"],["expenses","المصروفات"],["incomes","دخل تاني"],["partners","الشركاء والإيجار"],["suppliers","الموردين والأسعار"],["staff","العمال"],["bank","💳 البنك والتطبيقات"],["docs","📁 المستندات"],["invoices","🧾 الفواتير"],["ai","💬 اسأل Claude"],["settings","الإعدادات والنسخ الاحتياطي"]];
 function bindGSearch(){const g=$('#gsearch');if(!g||g.dataset.b)return;g.dataset.b=1;let tm;g.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>{SQ=g.value;render()},250)})}
 function startApp(){bindGSearch();
   TAB='summary';editClosing=null;editExp=null;MONTH=null;
@@ -391,7 +391,7 @@ function startApp(){bindGSearch();
   drawWM();clearInterval(wmT);wmT=setInterval(drawWM,30000);bump();
   renderTabs();render();
 }
-const VIEW_TABS=[["charts","التحليل"],["closings","التقفيل اليومي"],["expenses","المصروفات"],["incomes","دخل تاني"],["partners","الشركاء والإيجار"],["suppliers","الموردين والأسعار"],["staff","العمال"],["bank","💳 البنك والتطبيقات"],["docs","📁 المستندات"]];
+const VIEW_TABS=[["charts","التحليل"],["closings","التقفيل اليومي"],["expenses","المصروفات"],["incomes","دخل تاني"],["partners","الشركاء والإيجار"],["suppliers","الموردين والأسعار"],["staff","العمال"],["bank","💳 البنك والتطبيقات"],["docs","📁 المستندات"],["invoices","🧾 الفواتير"]];
 function allowedTab(k){if(!ME)return false;if(k==='ai')return ME.role==='admin';if(ME.role==='admin'||k==='summary'||k==='settings')return true;return !ME.tabs||ME.tabs.includes(k)}
 /* ---------- protections: watermark, auto-lock, no copy ---------- */
 const IDLE_MS=60000;let idleT=null,wmT=null;
@@ -445,6 +445,7 @@ function render(){
   else if(TAB==='staff')v.innerHTML=viewStaff();
   else if(TAB==='ai')v.innerHTML=viewAI();
   else if(TAB==='docs')v.innerHTML=viewDocs();
+  else if(TAB==='invoices')v.innerHTML=viewInvoices();
   else if(TAB==='bank')v.innerHTML=viewBank();
   else v.innerHTML=viewSettings();
   bindMonth();
@@ -455,6 +456,7 @@ function render(){
   if(TAB==='staff')bindStaff();
   if(TAB==='ai')bindAI();
   if(TAB==='docs')bindDocs();
+  if(TAB==='invoices')bindInvoices();
   if(TAB==='bank')bindBank();
   if(TAB==='summary')bindAlerts();
   if(TAB==='settings')bindSettings();
@@ -657,6 +659,32 @@ function bindClosings(){
   if($('#c_csv'))$('#c_csv').onclick=()=>csv('تقفيلات '+MONTH,['التاريخ','كاش','فيزا','كيتا','طلبات','الإجمالي','بلدي','فينو','بقالة','عرض','الخزنة','زيادة','ملاحظات'],DB.closings.filter(c=>monthOf(c.date)===MONTH).sort(byDate).map(c=>[c.date,c.cash,c.visa,c.keeta,c.talabat,closingTotal(c),c.baladi,c.fino,c.grocery,c.offer,c.safe,c.surplus,c.notes]));
 }
 
+
+/* ================= INVOICES ================= */
+const NOT_INV=['سلف رواتب','مسحوبات الشركاء','مبالغ مستردة','مكافآت (بونص)','رسوم بنكية'];
+let INV_M=null,INV_OPEN=null,INV_IMG=false;
+function invRows(m){
+  const ex=DB.expenses.filter(e=>monthOf(e.date)===m&&((e.files||[]).length||!NOT_INV.includes(e.cat))).map(e=>({k:'e'+e.id,date:e.date,title:e.desc||e.cat,cat:e.cat,amount:num(e.amount),pay:e.pay,notes:e.notes||'',files:e.files||[]}));
+  const cl=DB.closings.filter(c=>monthOf(c.date)===m&&(c.files||[]).length).map(c=>({k:'c'+c.id,date:c.date,title:'فواتير يومية '+dd(c.date),cat:'من التقفيل',amount:null,pay:'',notes:'',files:c.files}));
+  return ex.concat(cl).filter(r=>!INV_IMG||r.files.length).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)}
+function viewInvoices(){
+  const ms=[...new Set(DB.expenses.map(e=>monthOf(e.date)).concat(DB.closings.map(c=>monthOf(c.date))))].filter(Boolean).sort().reverse();
+  if(!INV_M||!ms.includes(INV_M))INV_M=ms.includes(MONTH)?MONTH:ms[0];
+  const R=invRows(INV_M),tot=R.reduce((s,r)=>s+(r.amount||0),0),withImg=R.filter(r=>r.files.length).length;
+  const byCat={};R.forEach(r=>{if(r.amount!=null)byCat[r.cat]=(byCat[r.cat]||0)+r.amount});
+  return `<div class="card"><h2>🧾 الفواتير</h2>
+  <div class="actions" style="flex-wrap:wrap;margin-bottom:10px">${ms.map(m=>`<button class="${m===INV_M?'btn':'iconbtn'}" type="button" data-imon="${m}">${monthName(m)}</button>`).join('')}</div>
+  <div class="note" style="margin-bottom:8px">${R.length} فاتورة · الإجمالي <b>${fmt(tot)}</b> · ${withImg} ليها صورة · ${R.length-withImg} من غير صورة</div>
+  <div class="actions" style="flex-wrap:wrap;margin-bottom:10px">${Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<span class="tag">${esc(c)}: ${fmt(v)}</span>`).join(' ')}</div>
+  <label class="note" style="display:block;margin-bottom:8px"><input type="checkbox" id="inv_img" ${INV_IMG?'checked':''}> اعرض اللي ليها صورة بس</label>
+  <div style="overflow-x:auto"><table><thead><tr><th>التاريخ</th><th>البيان</th><th class="n">المبلغ</th><th style="width:64px">صورة</th></tr></thead><tbody>
+  ${R.map(r=>`<tr><td>${dd(r.date)}</td><td>${esc(r.title)}<div class="note">${esc(r.cat)}${r.pay?' · '+esc(r.pay):''}</div></td><td class="n">${r.amount==null?'':fmt(r.amount)}</td><td>${r.files.length?`<button class="iconbtn" type="button" data-iopen="${r.k}">📎${r.files.length>1?' '+r.files.length:''}</button>`:'<span class="note">—</span>'}</td></tr>${INV_OPEN===r.k?filesRow(r,4):''}`).join('')||'<tr><td colspan="4" class="note">مفيش فواتير الشهر ده</td></tr>'}
+  </tbody></table></div>
+  <div class="note" style="margin-top:8px">الفواتير هنا هي المصروفات (من غير السلف والمسحوبات والرسوم البنكية)، وصور فواتير التقفيل. أي فاتورة بتتضاف من المصروفات أو التقفيل بتظهر هنا لوحدها.</div></div>`}
+function bindInvoices(){
+  document.querySelectorAll('[data-imon]').forEach(b=>b.onclick=()=>{INV_M=b.dataset.imon;INV_OPEN=null;render()});
+  document.querySelectorAll('[data-iopen]').forEach(b=>b.onclick=()=>{INV_OPEN=INV_OPEN===b.dataset.iopen?null:b.dataset.iopen;render()});
+  const c=$('#inv_img');if(c)c.onchange=()=>{INV_IMG=c.checked;render()}}
 /* ================= EXPENSES ================= */
 let editExp=null, expFilter={cat:'',q:''};
 let EXP_INV=null,CL_INV=null;
