@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798198692'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798203564'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -964,6 +964,8 @@ function bankRate(){const S=DB.settings||{},VS=S.visaSett||{},exp=num(S.visaRate
   const L7=rows.slice(-7),s7=L7.reduce((a,r)=>a+r.visa,0),b7=L7.reduce((a,r)=>a+r.sett,0);
   const pend=DB.closings.filter(c=>VS[c.date]==null&&num(c.visa)>0&&c.date>=((rows[0]||{}).date||'')).sort(byDate);
   return {rows,exp,cs,cb,cut:cs-cb,p:cs?(cs-cb)/cs*100:0,p7:s7?(s7-b7)/s7*100:0,s7,b7,extra:exp?Math.max(0,(cs-cb)-cs*exp/100):0,pend}}
+function stmtLine(){const S=DB.settings||{};if(!S.stmtThrough)return '';const nx=new Date(Date.parse(S.stmtThrough)+864e5).toISOString().slice(0,10);
+  return `<div style="background:#fbf3e6;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:14px">📅 آخر كشف حساب اتطابق <b>لحد ${dd(S.stmtThrough)}/${S.stmtThrough.slice(0,4)}</b>${S.bank&&S.bank.amount!=null?` · الرصيد وقتها <b><bdi dir="ltr">${fmt(S.bank.amount)}</bdi></b>`:''} — الكشف الجاي يبدأ من <b>${dd(nx)}</b>${(S.stmtWatch||[]).length?`<div class="note" style="margin-top:4px">👀 تحت المراقبة: ${S.stmtWatch.map(w=>`<bdi dir="ltr">${fmt(w.amount)}</bdi> (${dd(w.date)}) — ${esc(w.note)}`).join(' · ')}</div>`:''}</div>`}
 function viewBank(){const R=bankRate(),AD=ME&&ME.role==='admin',ds=x=>x.split('-').reverse().join('/');
   if(!R.rows.length)return '<div class="card"><h2>💳 نسبة البنك</h2><p class="note">لسه مفيش تسويات فيزا متسجلة.</p></div>';
   const NR=!R.exp;const col=p=>NR?'inherit':p<=R.exp+0.3?'#2E7D5B':p<=R.exp+1?'#B9770E':'#C0392B',tag=p=>NR?'':p<=R.exp+0.3?'✓ طبيعي':p<=R.exp+1?'⚠️ أعلى شوية':'🔴 عالي',f1=p=>p.toFixed(2)+'%';
@@ -973,7 +975,7 @@ function viewBank(){const R=bankRate(),AD=ME&&ME.role==='admin',ds=x=>x.split('-
 من ${ds(first)} لحد ${ds(last)}: إجمالي مبيعات الفيزا على الماكينة ${fmt(R.cs)} درهم، واللي نزل الحساب ${fmt(R.cb)} درهم، يعني اتخصم ${fmt(R.cut)} درهم (${f1(R.p)}).
 ${NR?'':`النسبة المتفق عليها ${f1(R.exp)}، يعني المفروض الخصم يكون حوالي ${fmt(R.cs*R.exp/100)} درهم — الفرق ${fmt(R.extra)} درهم.\n`}${bad.length?'أيام نزلت أقل من المتوقع: '+bad.map(r=>`${ds(r.date)} (الماكينة ${fmt(r.visa)} — نزل ${fmt(r.sett)})`).join('، ')+'.\n':''}برجاء مراجعة الخصومات وإرسال كشف تفصيلي بالعمولات.
 شكراً`;
-  return `${settCard(MONTH)}<div class="card"><h2>💳 نسبة البنك على الفيزا</h2>
+  return `<div class="card" style="padding:10px 14px">${stmtLine()}</div>${settCard(MONTH)}<div class="card"><h2>💳 نسبة البنك على الفيزا</h2>
   <p class="note">بنقارن فيزا اليومية باللي نزل في الحساب فعلاً. <b>الأيام لوحدها بتتلخبط</b> (الماكينة بتقفل في وقت غير اليومية، فيوم يطلع زيادة ويوم ناقص) — <b>الحكم على «من أول الشهر»</b>.</p>
   <div class="kpis" style="margin:8px 0">
    <div class="kpi main" style="border-color:${col(R.p)}"><div class="l">النسبة من أول الشهر</div><div class="v" style="color:${col(R.p)}">${f1(R.p)}</div><div class="s">${NR?'النسبة المتفق عليها مش متسجلة':tag(R.p)+' · المتفق عليه '+f1(R.exp)}</div></div>
@@ -1107,7 +1109,7 @@ function aiTools(){return [
 ]}
 function viewAI(){if(!ME||ME.role!=='admin')return '<div class="card"><p class="note">الصفحة دي للأدمن بس.</p></div>';
   return `<div class="card"><h2>💬 اسأل Claude</h2><p class="note">اكتب زي ما بتكتب في الشات: «غاز 250 كاش النهارده»، «سلفة سمكة 100 تاب تاب»، «صرفنا كام بقالة الشهر ده؟» — أو صوّر فاتورة. مفيش حاجة بتتسجل غير لما تدوس «سجّل».</p>
-  <div style="border:1px dashed #B85C38;border-radius:10px;padding:10px;margin:8px 0"><label class="btn sec" style="display:inline-block;cursor:pointer">📄 ارفع كشف الحساب<input id="st_file" type="file" accept="application/pdf,image/*" hidden></label>
+  <div style="border:1px dashed #B85C38;border-radius:10px;padding:10px;margin:8px 0">${stmtLine()}<label class="btn sec" style="display:inline-block;cursor:pointer">📄 ارفع كشف الحساب<input id="st_file" type="file" accept="application/pdf,image/*" hidden></label>
    <div class="note">PDF البنك — بيقارن كل حركة باللي متسجل ويسألك عن اللي ناقص. مفيش حاجة بتتسجل غير لما تدوس.</div><div id="st_status" class="note" style="font-weight:600"></div><div id="st_out"></div></div>
   <div id="ai_log" style="display:flex;flex-direction:column;gap:8px;margin:10px 0;max-height:55vh;overflow:auto"></div><div id="ai_prop"></div>
   <div id="ai_imgprev" class="note"></div>
