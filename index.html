@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798203617'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798203739'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -556,7 +556,7 @@ function viewSummary(){
     <div class="tablewrap"><table><tbody>${(N.rows||[]).map(r=>`<tr${r[2]?' style="font-weight:700"':''}><td>${esc(r[0])}</td><td class="n">${r[1]===''||r[1]==null?'':fmt(r[1])}</td></tr>`).join('')}</tbody></table></div>
     ${N.note?`<p class="note" style="margin-top:8px">${esc(N.note)}</p>`:''}</div>`})()}
   ${(()=>{const m=moneyNow();return `<div class="kpis">
-    <div class="kpi main"><div class="l">🏦 الحساب البنكي دلوقتي</div><div class="v">${m.bank?fmt(m.bank.now):'—'}</div><div class="s">${m.bank?`آخر كشف ${dd(m.bank.date)}: ${fmt(m.bank.base)} − ${m.bank.n} مصروف بنك بعده ${fmt(m.bank.out)}${m.bank.visa>0?`<br>+ فيزا جاية في الطريق ≈ ${fmt(m.bank.visa)} (${m.bank.visaDays}) ← يبقى ≈ <b>${fmt(m.bank.now+m.bank.visa)}</b>`:''}`:'حط رصيد آخر كشف من الإعدادات'}</div></div>
+    <div class="kpi main"><div class="l">🏦 الحساب البنكي دلوقتي</div><div class="v">${m.bank?fmt(m.bank.now):'—'}</div><div class="s">${m.bank?`آخر كشف ${dd(m.bank.date)}${stmtTime()?' الساعة '+stmtTime():''}: ${fmt(m.bank.base)} − ${m.bank.n} مصروف بنك بعده ${fmt(m.bank.out)}${m.bank.visa>0?`<br>+ فيزا جاية في الطريق ≈ ${fmt(m.bank.visa)} (${m.bank.visaDays}) ← يبقى ≈ <b>${fmt(m.bank.now+m.bank.visa)}</b>`:''}`:'حط رصيد آخر كشف من الإعدادات'}</div></div>
     <div class="kpi main"><div class="l">💵 الخزنة دلوقتي</div><div class="v">${m.safe?fmt(m.safe.now):'—'}</div><div class="s">${m.safe?`آخر يومية ${dd(m.safe.date)}: ${fmt(m.safe.base)}${m.safe.out?` − مصاريف كاش بعدها ${fmt(m.safe.out)}`:''}<br>كاش النهارده بيتضاف مع اليومية`:''}</div></div>
   </div>`})()}
   <div class="kpis">
@@ -964,8 +964,9 @@ function bankRate(){const S=DB.settings||{},VS=S.visaSett||{},exp=num(S.visaRate
   const L7=rows.slice(-7),s7=L7.reduce((a,r)=>a+r.visa,0),b7=L7.reduce((a,r)=>a+r.sett,0);
   const pend=DB.closings.filter(c=>VS[c.date]==null&&num(c.visa)>0&&c.date>=((rows[0]||{}).date||'')).sort(byDate);
   return {rows,exp,cs,cb,cut:cs-cb,p:cs?(cs-cb)/cs*100:0,p7:s7?(s7-b7)/s7*100:0,s7,b7,extra:exp?Math.max(0,(cs-cb)-cs*exp/100):0,pend}}
+function stmtTime(){const a=(DB.settings||{}).stmtAt;if(!a)return '';let [hh,mm]=a.slice(11,16).split(':').map(Number);const ap=hh>=12?'م':'ص';hh=hh%12||12;return hh+':'+String(mm).padStart(2,'0')+' '+ap}
 function stmtLine(){const S=DB.settings||{};if(!S.stmtThrough)return '';const nx=new Date(Date.parse(S.stmtThrough)+864e5).toISOString().slice(0,10);
-  return `<div style="background:#fbf3e6;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:14px">📅 آخر كشف حساب اتطابق <b>لحد ${dd(S.stmtThrough)}/${S.stmtThrough.slice(0,4)}</b>${S.stmtAt?` · اترفع ${dd(S.stmtAt.slice(0,10))} الساعة <b>${(()=>{let [h,m]=S.stmtAt.slice(11,16).split(':').map(Number);const ap=h>=12?'م':'ص';h=h%12||12;return h+':'+String(m).padStart(2,'0')+' '+ap})()}</b>`:''}${S.bank&&S.bank.amount!=null?` · الرصيد وقتها <b><bdi dir="ltr">${fmt(S.bank.amount)}</bdi></b>`:''} — الكشف الجاي يبدأ من <b>${dd(nx)}</b>${(S.stmtWatch||[]).length?`<div class="note" style="margin-top:4px">👀 تحت المراقبة: ${S.stmtWatch.map(w=>`<bdi dir="ltr">${fmt(w.amount)}</bdi> (${dd(w.date)}) — ${esc(w.note)}`).join(' · ')}</div>`:''}</div>`}
+  return `<div style="background:#fbf3e6;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:14px">📅 آخر كشف حساب اتطابق <b>لحد ${dd(S.stmtThrough)}/${S.stmtThrough.slice(0,4)}</b>${S.stmtAt?` · اترفع ${dd(S.stmtAt.slice(0,10))} الساعة <b>${stmtTime()}</b>`:''}${S.bank&&S.bank.amount!=null?` · الرصيد وقتها <b><bdi dir="ltr">${fmt(S.bank.amount)}</bdi></b>`:''} — الكشف الجاي يبدأ من <b>${dd(nx)}</b>${(S.stmtWatch||[]).length?`<div class="note" style="margin-top:4px">👀 تحت المراقبة: ${S.stmtWatch.map(w=>`<bdi dir="ltr">${fmt(w.amount)}</bdi> (${dd(w.date)}) — ${esc(w.note)}`).join(' · ')}</div>`:''}</div>`}
 function viewBank(){const R=bankRate(),AD=ME&&ME.role==='admin',ds=x=>x.split('-').reverse().join('/');
   if(!R.rows.length)return '<div class="card"><h2>💳 نسبة البنك</h2><p class="note">لسه مفيش تسويات فيزا متسجلة.</p></div>';
   const NR=!R.exp;const col=p=>NR?'inherit':p<=R.exp+0.3?'#2E7D5B':p<=R.exp+1?'#B9770E':'#C0392B',tag=p=>NR?'':p<=R.exp+0.3?'✓ طبيعي':p<=R.exp+1?'⚠️ أعلى شوية':'🔴 عالي',f1=p=>p.toFixed(2)+'%';
