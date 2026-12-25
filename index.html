@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798197351'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798197598'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -667,23 +667,24 @@ function invRows(m){
   const used=new Set(),out=[];
   const G={};(DB.prices||[]).filter(p=>monthOf(p.date)===m).forEach(p=>{const k=p.date+'|'+(p.supplier||'')+'|'+(p.inv||'');(G[k]=G[k]||{date:p.date,supplier:p.supplier||'',inv:p.inv||'',items:[]}).items.push(p)});
   const buys=DB.expenses.filter(e=>BUY_CATS.includes(e.cat)&&(e.files||[]).length);
-  Object.entries(G).forEach(([k,g])=>{const tot=g.items.reduce((s,p)=>s+num(p.incl)*(num(p.qty)||1),0);const e=g.inv?buys.find(e=>((e.notes||'')+' '+(e.desc||'')).includes(g.inv)):null;if(e)used.add(e.id);
-    out.push({k:'p'+k,date:g.date,title:g.supplier,inv:g.inv,amount:Math.round(tot*100)/100,items:g.items,files:e?e.files:[]})});
+  Object.entries(G).forEach(([k,g])=>{const tot=g.items.reduce((s,p)=>s+num(p.incl)*(num(p.qty)||1),0),pre=g.items.reduce((s,p)=>s+num(p.pre||p.incl)*(num(p.qty)||1),0);const e=g.inv?buys.find(e=>((e.notes||'')+' '+(e.desc||'')).includes(g.inv)):null;if(e)used.add(e.id);
+    const IF=((DB.settings||{}).invFiles||{})[k];const sp=(DB.suppliers||[]).find(s=>s.name===g.supplier);const trn=sp?((((sp.address||'')+' '+(sp.notes||'')).match(/TRN\D{0,3}(\d{15})/)||[])[1]||''):'';
+    out.push({k:'p'+k,date:g.date,title:g.supplier,inv:g.inv,trn,amount:Math.round(tot*100)/100,pre:Math.round(pre*100)/100,vat:Math.round((tot-pre)*100)/100,items:g.items,files:(IF&&IF.length)?IF:(e?e.files:[])})});
   buys.filter(e=>monthOf(e.date)===m&&!used.has(e.id)).forEach(e=>out.push({k:'e'+e.id,date:e.date,title:e.desc||e.cat,inv:'',amount:num(e.amount),items:[],files:e.files}));
   DB.closings.filter(c=>monthOf(c.date)===m&&(c.files||[]).length).forEach(c=>out.push({k:'c'+c.id,date:c.date,title:'فواتير يومية '+dd(c.date),inv:'',amount:null,items:[],files:c.files}));
   return out.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)}
 function viewInvoices(){
   const ms=[...new Set((DB.prices||[]).map(p=>monthOf(p.date)).concat(DB.expenses.filter(e=>BUY_CATS.includes(e.cat)&&(e.files||[]).length).map(e=>monthOf(e.date)),[MONTH]))].filter(Boolean).sort().reverse();
   if(!INV_M||!ms.includes(INV_M))INV_M=ms.includes(MONTH)?MONTH:ms[0];
-  const R=invRows(INV_M),tot=R.reduce((s,r)=>s+(r.amount||0),0),nImg=R.filter(r=>r.files.length).length;
+  const R=invRows(INV_M),tot=R.reduce((s,r)=>s+(r.amount||0),0),nImg=R.filter(r=>r.files.length).length,vat=R.reduce((s,r)=>s+(r.vat||0),0);
   return `<div class="card"><h2>🧾 فواتير المشتريات</h2>
   <div class="actions" style="flex-wrap:wrap;margin-bottom:10px">${ms.map(m=>`<button class="${m===INV_M?'btn':'iconbtn'}" type="button" data-imon="${m}">${monthName(m)}</button>`).join('')}</div>
-  <div class="note" style="margin-bottom:10px">${R.length} فاتورة · الإجمالي <b>${fmt(tot)}</b> · ${nImg} ليها صورة</div>
+  <div class="note" style="margin-bottom:10px">${R.length} فاتورة · الإجمالي <b>${fmt(tot)}</b> · ضريبة القيمة المضافة <b>${fmt(vat)}</b> · ${nImg} ليها صورة${R.length-nImg?` · <span style="color:#b42318">${R.length-nImg} من غير صورة</span>`:''}</div>
   ${R.map(r=>{const op=INV_OPEN===r.k;return `<div style="border:1px solid #e3d5c3;border-radius:12px;margin-bottom:8px;background:#fff;overflow:hidden">
    <button type="button" data-iopen="${esc(r.k)}" style="all:unset;cursor:pointer;display:flex;gap:10px;align-items:center;padding:10px 12px;width:calc(100% - 24px)">
-    <div style="flex:1;min-width:0"><div style="font-weight:700">${esc(r.title)}</div><div class="note">${dd(r.date)}${r.inv?' · رقم '+esc(r.inv):''}${r.items.length?' · '+r.items.length+' صنف':''}</div></div>
-    <div style="text-align:left"><b>${r.amount==null?'':fmt(r.amount)}</b><div class="note">${r.files.length?'📎 صورة':''} ${op?'▴':'▾'}</div></div></button>
-   ${op?`<div style="padding:0 12px 12px">${r.items.length?`<table><thead><tr><th>الصنف</th><th class="n">الكمية</th><th class="n">السعر</th></tr></thead><tbody>${r.items.map(p=>`<tr><td>${esc(p.item)}</td><td class="n">${fmt(p.qty)}</td><td class="n">${fmt(p.incl)}</td></tr>`).join('')}</tbody></table>`:''}${r.files.map(f=>`<img src="${esc(f.src)}" alt="${esc(r.title)}" style="width:100%;border-radius:10px;border:1px solid #e3d5c3;margin-top:8px;display:block">`).join('')}${!r.files.length?'<div class="note" style="margin-top:6px">مفيش صورة للفاتورة دي لسه</div>':''}</div>`:''}</div>`}).join('')||'<div class="note">مفيش فواتير الشهر ده</div>'}</div>`}
+    <div style="flex:1;min-width:0"><div style="font-weight:700">${esc(r.title)}</div><div class="note">${dd(r.date)}${r.inv?' · رقم <bdi>'+esc(r.inv)+'</bdi>':''}${r.items.length?' · '+r.items.length+' صنف':''}</div></div>
+    <div style="text-align:left"><b>${r.amount==null?'':fmt(r.amount)}</b><div class="note">${r.files.length?'📎 صورة':'<span style="color:#b42318">مفيش صورة</span>'} ${op?'▴':'▾'}</div></div></button>
+   ${op?`<div style="padding:0 12px 12px">${r.vat!=null&&r.items.length?`<div class="note" style="margin-bottom:6px">قبل الضريبة <b>${fmt(r.pre)}</b> · الضريبة <b>${fmt(r.vat)}</b> · الإجمالي <b>${fmt(r.amount)}</b>${r.trn?' · TRN المورد <bdi>'+esc(r.trn)+'</bdi>':''}</div>`:''}${r.items.length?`<table><thead><tr><th>الصنف</th><th class="n">الكمية</th><th class="n">السعر</th></tr></thead><tbody>${r.items.map(p=>`<tr><td>${esc(p.item)}</td><td class="n">${fmt(p.qty)}</td><td class="n">${fmt(p.incl)}</td></tr>`).join('')}</tbody></table>`:''}${r.files.map(f=>`<img src="${esc(f.src)}" alt="${esc(r.title)}" style="width:100%;border-radius:10px;border:1px solid #e3d5c3;margin-top:8px;display:block">`).join('')}${!r.files.length?'<div class="note" style="margin-top:6px">مفيش صورة للفاتورة دي لسه</div>':''}</div>`:''}</div>`}).join('')||'<div class="note">مفيش فواتير الشهر ده</div>'}</div>`}
 function bindInvoices(){
   document.querySelectorAll('[data-imon]').forEach(b=>b.onclick=()=>{INV_M=b.dataset.imon;INV_OPEN=null;render()});
   document.querySelectorAll('[data-iopen]').forEach(b=>b.onclick=()=>{INV_OPEN=INV_OPEN===b.dataset.iopen?null:b.dataset.iopen;render()})}
