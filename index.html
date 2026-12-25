@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798193409'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798193600'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -679,7 +679,6 @@ function viewExpenses(){
     <div class="field"><label for="e_pay">طريقة الدفع</label><select id="e_pay">${PAYS.map(k=>`<option ${k===e.pay?'selected':''}>${k}</option>`).join('')}</select></div>
    </div>
    <div class="field"><label for="e_desc">البيان (لسحب شريك اكتب: سحب + اسم الشريك · لسلفة اكتب اسم العامل كامل)</label><input id="e_desc" value="${esc(e.desc||'')}"></div>
-   <div class="field"><label for="e_qty">الكمية (اختياري — للخامات زي الدقيق والجبن)</label><div style="display:flex;gap:6px"><input id="e_qty" inputmode="decimal" style="flex:1;min-width:0" value="${e.qty==null?'':esc(e.qty)}"><select id="e_unit" style="width:110px;flex:none">${['شكارة','كيلو','كرتونة','تنكة','علبة','قطعة'].map(u=>`<option${(e.unit||'شكارة')===u?' selected':''}>${u}</option>`).join('')}</select></div></div>
    <div class="field"><label for="e_notes">ملاحظات</label><input id="e_notes" value="${esc(e.notes||'')}"></div>
    ${ME&&ME.role==='admin'?`<div class="field"><label for="e_files">📷 صورة الفاتورة (اختياري)${(e.files||[]).length?` — فيه ${e.files.length} متسجلة، اللي هتضيفه هيتزود`:''}</label><input id="e_files" type="file" accept="image/*" multiple></div>`:''}
    <div id="e_checks"></div>
@@ -692,7 +691,7 @@ function viewExpenses(){
   ${list.map(x=>`<tr><td>${dd(x.date)}</td><td><span class="tag">${esc(x.cat)}</span></td><td>${esc(x.desc)}${x.qty?`<div class="note">الكمية: ${fmt(x.qty)} ${esc(x.unit||'')}</div>`:''}</td><td class="n">${fmt(x.amount)}</td><td>${esc(x.pay)}</td><td class="note">${esc(x.notes||'')}${filesTag(x,'data-einv')}</td><td class="noprint">${can('write')?`<div class="actions"><button class="iconbtn" data-ee="${x.id}">تعديل</button>${ME.role==='admin'?`<button class="iconbtn" data-edel="${x.id}">مسح</button>`:''}</div>`:''}</td></tr>${EXP_INV===x.id?filesRow(x,7):''}`).join('')||'<tr><td colspan="7" class="note">مفيش مصروفات</td></tr>'}
   </tbody><tfoot><tr><td colspan="3">الإجمالي (${list.length})</td><td class="n">${fmt(tot)}</td><td colspan="3"></td></tr></tfoot></table></div></div>`;
 }
-function readExp(){return {date:$('#e_date').value,cat:$('#e_cat').value,amount:num($('#e_amount').value),pay:$('#e_pay').value,desc:$('#e_desc').value.trim(),notes:$('#e_notes').value.trim(),...(($('#e_qty')||{}).value?{qty:num($('#e_qty').value),unit:$('#e_unit').value}:{qty:null,unit:null})}}
+function readExp(){return {date:$('#e_date').value,cat:$('#e_cat').value,amount:num($('#e_amount').value),pay:$('#e_pay').value,desc:$('#e_desc').value.trim(),notes:$('#e_notes').value.trim()}}
 function expChecks(){if(!$('#e_checks'))return;const e=readExp();const d=DB.expenses.filter(x=>x.date===e.date&&Math.abs(num(x.amount)-e.amount)<0.01&&e.amount>0&&(!editExp||x.id!==editExp.id));$('#e_checks').innerHTML=d.length?`<div class="check warn">فيه مصروف بنفس المبلغ في نفس اليوم: «${esc(d[0].desc)}» — اتأكد إنه مش متكرر.</div>`:''}
 function bindExpenses(){
   ['e_date','e_amount','e_desc'].forEach(id=>{const x=$('#'+id);if(x)x.addEventListener('input',expChecks)});expChecks();
