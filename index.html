@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798197598'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798197756'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -516,6 +516,7 @@ function alertsList(c){
    ['keeta','talabat'].forEach(k=>{const nm=k==='keeta'?'كيتا':'طلبات';let run=[];const flush=()=>{if(run.length>=2)add('o','zero'+k+run.join(','),`مفيش مبيعات ${nm} ${run.length} أيام ورا بعض (${run.map(dd).join('، ')})`,`اتأكد إن ${nm} شغال ومش مقفول أو فيه مشكلة في الأبلكيشن`,'charts');run=[]};cl.forEach(x=>{if(!num(x[k]))run.push(x.date);else flush()});flush()});
    const avg=k=>cl.length?cl.reduce((s,x)=>s+num(x[k]),0)/cl.length:0;const last=cl[cl.length-1];
    if(last&&cl.length>=7&&avg('keeta')>0&&num(last.keeta)<avg('keeta')*0.4)add('b','lowk'+last.date,`مبيعات كيتا يوم ${dd(last.date)} (${fmt(last.keeta)}) أقل من نص المتوسط (${fmt(avg('keeta'))})`,'لو اتكرر، شوف التقييم أو المنيو على كيتا','charts')}
+  DB.expenses.filter(e=>e.date>='2027-01-01'&&BUY_CATS.includes(e.cat)&&!(e.files||[]).length&&!Object.keys((DB.settings||{}).invFiles||{}).some(k=>k.startsWith(e.date+'|'))).forEach(e=>add('o','noinv'+e.id,`مشتريات من غير فاتورة: ${fmt(e.amount)} يوم ${dd(e.date)}`,`«${esc(e.desc)}» — لازم صورة الفاتورة، ابعتها أو ارفعها من تعديل المصروف`,'expenses',e.date));
   bizList().forEach(d=>{if(!d.expiry)return;const n=daysLeft(d.expiry);if(n<=30)add(n<=14?'r':'o','bexp'+d.id+d.expiry,`${esc(d.title)} ${n<0?'منتهي':'هينتهي'} يوم ${d.expiry.split('-').reverse().join('/')}`,n<0?`منتهي من ${-n} يوم — لازم يتجدد`:`فاضل ${n} يوم — ابدأ في التجديد`,'docs')});
   (DB.staff||[]).forEach(s=>(s.docs||[]).forEach(d=>{if(!d.expiry)return;const n=daysLeft(d.expiry);if(n<=30)add(n<=14?'r':'o','exp'+s.name+d.type+d.expiry,`${esc(d.type)} ${esc(s.name)} ${n<0?'منتهية':'هتنتهي'} يوم ${d.expiry.split('-').reverse().join('/')}`,n<0?`منتهية من ${-n} يوم — لازم تتجدد`:`فاضل ${n} يوم — ابدأ في التجديد`,'staff')}));
   const D=S.dismissed||{};return A.filter(a=>!D[a.key]);
@@ -711,7 +712,7 @@ function viewExpenses(){
    </div>
    <div class="field"><label for="e_desc">البيان (لسحب شريك اكتب: سحب + اسم الشريك · لسلفة اكتب اسم العامل كامل)</label><input id="e_desc" value="${esc(e.desc||'')}"></div>
    <div class="field"><label for="e_notes">ملاحظات</label><input id="e_notes" value="${esc(e.notes||'')}"></div>
-   ${ME&&ME.role==='admin'?`<div class="field"><label for="e_files">📷 صورة الفاتورة (اختياري)${(e.files||[]).length?` — فيه ${e.files.length} متسجلة، اللي هتضيفه هيتزود`:''}</label><input id="e_files" type="file" accept="image/*" multiple></div>`:''}
+   ${ME&&ME.role==='admin'?`<div class="field"><label for="e_files">📷 صورة الفاتورة (لازم مع أي مشتريات: بقالة، بلدي، معجنات، تغليف، معدات)${(e.files||[]).length?` — فيه ${e.files.length} متسجلة، اللي هتضيفه هيتزود`:''}</label><input id="e_files" type="file" accept="image/*" multiple></div>`:''}
    <div id="e_checks"></div>
    <div class="row"><button class="btn" type="button" id="e_save">${editExp?'احفظ التعديل':'سجّل المصروف'}</button>${editExp?'<button class="btn sec" type="button" id="e_cancel">إلغاء</button>':''}</div></div>`:''}
   <div class="card"><div class="toolbar">${monthPicker()}
@@ -727,6 +728,7 @@ function expChecks(){if(!$('#e_checks'))return;const e=readExp();const d=DB.expe
 function bindExpenses(){
   ['e_date','e_amount','e_desc'].forEach(id=>{const x=$('#'+id);if(x)x.addEventListener('input',expChecks)});expChecks();
   const sv=$('#e_save');if(sv)sv.onclick=async()=>{const e=fixPartnerDesc(readExp());if(!e.date||!e.amount||!e.desc){toast('اكتب التاريخ والمبلغ والبيان');return}
+    if(BUY_CATS.includes(e.cat)&&(!editExp||e.date>='2027-01-01')&&!((editExp&&editExp.files)||[]).length&&!(($('#e_files')||{}).files||[]).length){toast('⚠️ لازم صورة الفاتورة مع أي مشتريات — صوّرها وارفعها الأول');const f=$('#e_files');if(f)f.scrollIntoView({behavior:'smooth',block:'center'});return}
     let up=[];try{sv.disabled=true;sv.textContent='بيرفع الفاتورة…';up=await upFiles($('#e_files'))}catch(er){sv.disabled=false;sv.textContent='سجّل';toast(er.message||String(er));return}
     if(up.length)e.files=((editExp&&editExp.files)||[]).concat(up);
     if(editExp){Object.assign(DB.expenses.find(x=>x.id===editExp.id),e);logAct('عدّل مصروف '+e.desc+' '+e.amount)}else{e.id=rid();DB.expenses.push(e);logAct('سجّل مصروف '+e.desc+' '+e.amount)}
