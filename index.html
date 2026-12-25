@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798197092'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798197228'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -662,29 +662,26 @@ function bindClosings(){
 
 /* ================= INVOICES ================= */
 const BUY_CATS=['مصاريف بقالة','مصاريف بلدي','مصاريف معجنات','تغليف ومستلزمات','شراء معدات'];
-let INV_M=null,INV_OPEN=null,INV_IMG=false;
+let INV_M=null,INV_OPEN=null;
 function invRows(m){
-  const ex=DB.expenses.filter(e=>monthOf(e.date)===m&&BUY_CATS.includes(e.cat)).map(e=>({k:'e'+e.id,date:e.date,title:e.desc||e.cat,cat:e.cat,amount:num(e.amount),pay:e.pay,notes:e.notes||'',files:e.files||[]}));
-  const cl=DB.closings.filter(c=>monthOf(c.date)===m&&(c.files||[]).length).map(c=>({k:'c'+c.id,date:c.date,title:'فواتير يومية '+dd(c.date),cat:'من التقفيل',amount:null,pay:'',notes:'',files:c.files}));
-  return ex.concat(cl).filter(r=>!INV_IMG||r.files.length).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)}
+  const ex=DB.expenses.filter(e=>monthOf(e.date)===m&&BUY_CATS.includes(e.cat)&&(e.files||[]).length).map(e=>({k:'e'+e.id,date:e.date,title:e.desc||e.cat,cat:e.cat,amount:num(e.amount),files:e.files}));
+  const cl=DB.closings.filter(c=>monthOf(c.date)===m&&(c.files||[]).length).map(c=>({k:'c'+c.id,date:c.date,title:'فواتير يومية '+dd(c.date),cat:'من التقفيل',amount:null,files:c.files}));
+  return ex.concat(cl).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)}
 function viewInvoices(){
-  const ms=[...new Set(DB.expenses.map(e=>monthOf(e.date)).concat(DB.closings.map(c=>monthOf(c.date))))].filter(Boolean).sort().reverse();
+  const all=DB.expenses.filter(e=>BUY_CATS.includes(e.cat)&&(e.files||[]).length).map(e=>monthOf(e.date)).concat(DB.closings.filter(c=>(c.files||[]).length).map(c=>monthOf(c.date)));
+  const ms=[...new Set(all.concat([MONTH]))].filter(Boolean).sort().reverse();
   if(!INV_M||!ms.includes(INV_M))INV_M=ms.includes(MONTH)?MONTH:ms[0];
-  const R=invRows(INV_M),tot=R.reduce((s,r)=>s+(r.amount||0),0),withImg=R.filter(r=>r.files.length).length;
-  const byCat={};R.forEach(r=>{if(r.amount!=null)byCat[r.cat]=(byCat[r.cat]||0)+r.amount});
+  const R=invRows(INV_M),nImg=R.reduce((s,r)=>s+r.files.length,0);
   return `<div class="card"><h2>🧾 فواتير المشتريات</h2>
   <div class="actions" style="flex-wrap:wrap;margin-bottom:10px">${ms.map(m=>`<button class="${m===INV_M?'btn':'iconbtn'}" type="button" data-imon="${m}">${monthName(m)}</button>`).join('')}</div>
-  <div class="note" style="margin-bottom:8px">${R.length} فاتورة · الإجمالي <b>${fmt(tot)}</b> · ${withImg} ليها صورة · ${R.length-withImg} من غير صورة</div>
-  <div class="actions" style="flex-wrap:wrap;margin-bottom:10px">${Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<span class="tag">${esc(c)}: ${fmt(v)}</span>`).join(' ')}</div>
-  <label class="note" style="display:block;margin-bottom:8px"><input type="checkbox" id="inv_img" ${INV_IMG?'checked':''}> اعرض اللي ليها صورة بس</label>
-  <div style="overflow-x:auto"><table><thead><tr><th>التاريخ</th><th>البيان</th><th class="n">المبلغ</th><th style="width:64px">صورة</th></tr></thead><tbody>
-  ${R.map(r=>`<tr><td>${dd(r.date)}</td><td>${esc(r.title)}<div class="note">${esc(r.cat)}${r.pay?' · '+esc(r.pay):''}</div></td><td class="n">${r.amount==null?'':fmt(r.amount)}</td><td>${r.files.length?`<button class="iconbtn" type="button" data-iopen="${r.k}">📎${r.files.length>1?' '+r.files.length:''}</button>`:'<span class="note">—</span>'}</td></tr>${INV_OPEN===r.k?filesRow(r,4):''}`).join('')||'<tr><td colspan="4" class="note">مفيش فواتير الشهر ده</td></tr>'}
-  </tbody></table></div>
-  <div class="note" style="margin-top:8px">هنا فواتير المشتريات بس: بقالة، بلدي، معجنات، تغليف، ومعدات — وصور الفواتير اللي اترفعت مع التقفيل. أي مشتريات بتتسجل بتظهر هنا لوحدها.</div></div>`}
+  <div class="note" style="margin-bottom:10px">${R.length?R.length+' فاتورة · '+nImg+' صورة':'مفيش فواتير متصورة الشهر ده'}</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">
+  ${R.map(r=>r.files.map((f,i)=>`<button type="button" data-iopen="${r.k}|${i}" style="all:unset;cursor:pointer;border:1px solid #e3d5c3;border-radius:12px;overflow:hidden;background:#fff;display:block"><img src="${esc(f.src)}" alt="${esc(r.title)}" style="width:100%;height:170px;object-fit:cover;display:block"><div style="padding:6px 8px"><div style="font-weight:600;font-size:13px">${esc(r.title)}</div><div class="note">${dd(r.date)}${r.amount!=null?' · '+fmt(r.amount):''}</div></div></button>`).join('')).join('')}
+  </div>${INV_OPEN?(()=>{const [k,i]=INV_OPEN.split('|');const r=R.find(x=>x.k===k);const f=r&&r.files[+i];return f?`<div style="margin-top:12px"><div class="actions" style="justify-content:space-between"><b>${esc(r.title)} · ${dd(r.date)}</b><button class="iconbtn" type="button" data-iclose="1">✕ اقفل</button></div><img src="${esc(f.src)}" alt="${esc(r.title)}" style="width:100%;border-radius:10px;border:1px solid #e3d5c3;margin-top:6px"></div>`:''})():''}</div>`}
 function bindInvoices(){
   document.querySelectorAll('[data-imon]').forEach(b=>b.onclick=()=>{INV_M=b.dataset.imon;INV_OPEN=null;render()});
-  document.querySelectorAll('[data-iopen]').forEach(b=>b.onclick=()=>{INV_OPEN=INV_OPEN===b.dataset.iopen?null:b.dataset.iopen;render()});
-  const c=$('#inv_img');if(c)c.onchange=()=>{INV_IMG=c.checked;render()}}
+  document.querySelectorAll('[data-iopen]').forEach(b=>b.onclick=()=>{INV_OPEN=b.dataset.iopen;render();setTimeout(()=>{const x=document.querySelector('[data-iclose]');if(x)x.scrollIntoView({behavior:'smooth'})},50)});
+  const x=$('[data-iclose]');if(x)x.onclick=()=>{INV_OPEN=null;render()}}
 /* ================= EXPENSES ================= */
 let editExp=null, expFilter={cat:'',q:''};
 let EXP_INV=null,CL_INV=null;
