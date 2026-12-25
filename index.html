@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798111034'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798192923'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -192,7 +192,7 @@ function daysIn(m){const [y,mm]=m.split('-').map(Number);return new Date(y,mm,0)
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function can(x){return !!ME&&ME.role==='admin'}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove('hidden');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.add('hidden'),2600)}
-function closingTotal(c){return num(c.cash)+num(c.visa)+num(c.keeta)+num(c.talabat)}
+function closingTotal(c){return num(c.cash)+num(c.visa)+num(c.keeta)+num(c.talabat)+num(c.transfer)}
 function months(){const s=new Set();DB.closings.forEach(c=>s.add(monthOf(c.date)));DB.expenses.forEach(e=>s.add(monthOf(e.date)));DB.incomes.forEach(e=>s.add(monthOf(e.date)));s.add(monthOf(today()));return [...s].filter(Boolean).sort().reverse()}
 function byDate(a,b){return a.date<b.date?-1:a.date>b.date?1:0}
 
@@ -607,7 +607,7 @@ function closingForm(c){
   return `<div class="card noprint"><h2>${editClosing?'تعديل تقفيل يوم '+dd(c.date):'تقفيل يوم جديد'}</h2>
    <div class="grid3">
     <div class="field"><label for="c_date">التاريخ</label><input id="c_date" type="date" value="${esc(c.date)}"></div>
-    ${f('c_cash','كاش',c.cash)}${f('c_visa','فيزا',c.visa)}${f('c_keeta','كيتا',c.keeta)}${f('c_talabat','طلبات ونون',c.talabat)}
+    ${f('c_cash','كاش',c.cash)}${f('c_visa','فيزا',c.visa)}${f('c_keeta','كيتا',c.keeta)}${f('c_talabat','طلبات ونون',c.talabat)}${f('c_transfer','تحويل بنكي (زبون دفع تحويل)',c.transfer)}
    </div>
    <div class="grid3">${f('c_baladi','بلدي',c.baladi)}${f('c_fino','فينو',c.fino)}${f('c_grocery','بقالة',c.grocery)}${f('c_offer','العروض (معلومة بس، داخلة في الإجمالي)',c.offer)}</div>
    <div class="grid3">${f('c_safe','الموجود في الخزنة',c.safe)}${f('c_surplus','الزيادة في اليومية',c.surplus)}</div>
@@ -626,7 +626,7 @@ function viewClosings(){
   ${list.map(c=>{const sc=safeCheck(c);return `<tr><td>${dd(c.date)}</td><td class="n">${f0(c.cash)}</td><td class="n">${f0(c.visa)}</td><td class="n">${f0(c.keeta)}</td><td class="n">${f0(c.talabat)}</td><td class="n"><b>${f0(closingTotal(c))}</b></td><td class="n">${f0(c.baladi)}</td><td class="n">${f0(c.fino)}</td><td class="n">${f0(c.grocery)}</td><td class="n">${c.offer?f0(c.offer):''}</td><td class="n">${f0(c.safe)}</td><td>${sc==null?'':Math.abs(sc.diff)<0.5?'<span class="tag ok">مظبوطة</span>':`<span class="tag bad">${fmt(sc.diff)}</span>`}</td><td class="n">${c.surplus?f0(c.surplus):''}</td><td class="note" style="min-width:220px">${esc(c.notes||'')}${filesTag(c,'data-cinv')}</td><td class="noprint">${can('write')?`<div class="actions"><button class="iconbtn" data-ed="${c.id}">تعديل</button>${ME.role==='admin'?`<button class="iconbtn" data-del="${c.id}">مسح</button>`:''}</div>`:''}</td></tr>${CL_INV===c.id?filesRow(c,15):''}`}).join('')}
   </tbody><tfoot><tr><td>الإجمالي</td><td class="n">${f0(t('cash'))}</td><td class="n">${f0(t('visa'))}</td><td class="n">${f0(t('keeta'))}</td><td class="n">${f0(t('talabat'))}</td><td class="n">${f0(list.reduce((s,c)=>s+closingTotal(c),0))}</td><td class="n">${f0(t('baladi'))}</td><td class="n">${f0(t('fino'))}</td><td class="n">${f0(t('grocery'))}</td><td class="n">${f0(t('offer'))}</td><td></td><td></td><td class="n">${f0(t('surplus'))}</td><td></td><td class="noprint"></td></tr></tfoot></table></div></div>`;
 }
-function readClosing(){const g=id=>$('#'+id).value;const o={date:g('c_date')};['cash','visa','keeta','talabat','baladi','fino','grocery','offer','safe','surplus'].forEach(k=>{const v=g('c_'+k).trim();o[k]=v===''?null:num(v)});o.notes=g('c_notes').trim();return o}
+function readClosing(){const g=id=>$('#'+id).value;const o={date:g('c_date')};['cash','visa','keeta','talabat','transfer','baladi','fino','grocery','offer','safe','surplus'].forEach(k=>{const el=$('#c_'+k);if(!el)return;const v=el.value.trim();o[k]=v===''?null:num(v)});o.notes=g('c_notes').trim();return o}
 function liveChecks(){
   if(!$('#c_checks'))return;const c=readClosing();const msgs=[];
   const total=closingTotal(c), sec=num(c.baladi)+num(c.fino)+num(c.grocery)+num(c.offer);
