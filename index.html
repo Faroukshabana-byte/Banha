@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798203564'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798203617'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -965,7 +965,7 @@ function bankRate(){const S=DB.settings||{},VS=S.visaSett||{},exp=num(S.visaRate
   const pend=DB.closings.filter(c=>VS[c.date]==null&&num(c.visa)>0&&c.date>=((rows[0]||{}).date||'')).sort(byDate);
   return {rows,exp,cs,cb,cut:cs-cb,p:cs?(cs-cb)/cs*100:0,p7:s7?(s7-b7)/s7*100:0,s7,b7,extra:exp?Math.max(0,(cs-cb)-cs*exp/100):0,pend}}
 function stmtLine(){const S=DB.settings||{};if(!S.stmtThrough)return '';const nx=new Date(Date.parse(S.stmtThrough)+864e5).toISOString().slice(0,10);
-  return `<div style="background:#fbf3e6;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:14px">📅 آخر كشف حساب اتطابق <b>لحد ${dd(S.stmtThrough)}/${S.stmtThrough.slice(0,4)}</b>${S.bank&&S.bank.amount!=null?` · الرصيد وقتها <b><bdi dir="ltr">${fmt(S.bank.amount)}</bdi></b>`:''} — الكشف الجاي يبدأ من <b>${dd(nx)}</b>${(S.stmtWatch||[]).length?`<div class="note" style="margin-top:4px">👀 تحت المراقبة: ${S.stmtWatch.map(w=>`<bdi dir="ltr">${fmt(w.amount)}</bdi> (${dd(w.date)}) — ${esc(w.note)}`).join(' · ')}</div>`:''}</div>`}
+  return `<div style="background:#fbf3e6;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:14px">📅 آخر كشف حساب اتطابق <b>لحد ${dd(S.stmtThrough)}/${S.stmtThrough.slice(0,4)}</b>${S.stmtAt?` · اترفع ${dd(S.stmtAt.slice(0,10))} الساعة <b>${(()=>{let [h,m]=S.stmtAt.slice(11,16).split(':').map(Number);const ap=h>=12?'م':'ص';h=h%12||12;return h+':'+String(m).padStart(2,'0')+' '+ap})()}</b>`:''}${S.bank&&S.bank.amount!=null?` · الرصيد وقتها <b><bdi dir="ltr">${fmt(S.bank.amount)}</bdi></b>`:''} — الكشف الجاي يبدأ من <b>${dd(nx)}</b>${(S.stmtWatch||[]).length?`<div class="note" style="margin-top:4px">👀 تحت المراقبة: ${S.stmtWatch.map(w=>`<bdi dir="ltr">${fmt(w.amount)}</bdi> (${dd(w.date)}) — ${esc(w.note)}`).join(' · ')}</div>`:''}</div>`}
 function viewBank(){const R=bankRate(),AD=ME&&ME.role==='admin',ds=x=>x.split('-').reverse().join('/');
   if(!R.rows.length)return '<div class="card"><h2>💳 نسبة البنك</h2><p class="note">لسه مفيش تسويات فيزا متسجلة.</p></div>';
   const NR=!R.exp;const col=p=>NR?'inherit':p<=R.exp+0.3?'#2E7D5B':p<=R.exp+1?'#B9770E':'#C0392B',tag=p=>NR?'':p<=R.exp+0.3?'✓ طبيعي':p<=R.exp+1?'⚠️ أعلى شوية':'🔴 عالي',f1=p=>p.toFixed(2)+'%';
@@ -1067,7 +1067,7 @@ async function stRun(file){if(STBUSY)return;STBUSY=true;STMT=null;STF=null;$('#s
   catch(e){$('#st_status').textContent=e&&e.code==='not_granted'?'محتاج توافق على استخدام Claude من البرنامج.':e&&e.code==='rate_limited'?'استنى شوية وجرّب تاني.':'حصلت مشكلة: '+((e&&e.message)||e)}
   STBUSY=false;stRender()}
 function stRender(){const o=$('#st_out');if(!o)return;
-  if(STMT&&STMT.lastDate&&!STMT.rows.some(r=>r.status==='new')&&(DB.settings.stmtThrough||'')<STMT.lastDate){ensureSettings();DB.settings.stmtThrough=STMT.lastDate;save()}
+  if(STMT&&STMT.lastDate&&!STMT.rows.some(r=>r.status==='new')&&(DB.settings.stmtThrough||'')<STMT.lastDate){ensureSettings();DB.settings.stmtThrough=STMT.lastDate;DB.settings.stmtAt=(()=>{const d=new Date(Date.now()+4*3600e3);return d.toISOString().slice(0,16)})();save()}
   o.innerHTML=viewStmt();
   const bk=$('#st_bank');if(bk)bk.onclick=()=>{ensureSettings();const st=STMT;DB.settings.bank={amount:st.lastBal,date:st.lastDate,pending:[],visaFrom:st.maxVisa?stDay(st.maxVisa,1):st.lastDate};logAct('حدّث رصيد البنك من الكشف: '+st.lastBal);save();toast('اتحدّث ✓');stRender()};
   o.querySelectorAll('[data-stx]').forEach(b=>b.onclick=()=>{const r=STMT.rows[+b.dataset.stx];ensureSettings();DB.settings.stmtIgnored=Object.assign({},DB.settings.stmtIgnored,{[r.key]:true});r.status='ign';save();stRender()});
