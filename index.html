@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798203739'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798279675'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -458,6 +458,7 @@ function render(){
   if(TAB==='ai')bindAI();
   if(TAB==='docs')bindDocs();
   if(TAB==='invoices')bindInvoices();
+  if(TAB==='growth'){const b=$('#pos_all');if(b)b.onclick=()=>{POS_ALL=!POS_ALL;render()}}
   if(TAB==='bank')bindBank();
   if(TAB==='summary')bindAlerts();
   if(TAB==='settings')bindSettings();
@@ -704,7 +705,27 @@ function viewGrowth(){
   <table><thead><tr><th>القسم</th><th class="n">ديسمبر</th>${isBase?'':`<th class="n">${monthName(MONTH)}</th>`}</tr></thead><tbody>
    ${[['البلدي','b'],['الفينو والمعجنات','f'],['البقالة','g']].map(([n,k])=>`<tr><td>${n}</td><td class="n">${base.sec?base.sec[k].toFixed(0)+'%':'—'}</td>${isBase?'':`<td class="n">${cur&&cur.sec?cur.sec[k].toFixed(0)+'%':'—'}</td>`}</tr>`).join('')}
   </tbody></table>
-  <div class="note" style="margin-top:10px">الأرقام بتتحسب لوحدها من اليوميات. غيّر الشهر من فوق عشان تشوف أي شهر.</div></div>`}
+  <div class="note" style="margin-top:10px">الأرقام بتتحسب لوحدها من اليوميات. غيّر الشهر من فوق عشان تشوف أي شهر.</div></div>${posCard()}`}
+
+let POS_ALL=false;
+function posCard(){const P=(DB.settings||{}).pos;if(!P||!(P.items||[]).length)return '';
+  const T=P.items.reduce((s,x)=>s+num(x.a),0);if(!T)return '';
+  const S={b:'الخبز',f:'المعجنات',g:'البقالة'},C={b:'#a4461d',f:'#2a8a8a',g:'#6b5848'};
+  const L=P.items.slice().sort((a,b)=>b.a-a.a),pc=x=>(x.a/T*100),q=v=>Math.abs(v-Math.round(v))<0.05?Math.round(v):(+v).toFixed(1);
+  const top10=L.slice(0,10).reduce((s,x)=>s+x.a,0)/T*100;
+  const row=(x,i)=>`<tr><td>${i+1}</td><td>${esc(x.n)} <span style="font-size:11px;color:${C[x.s]}">· ${S[x.s]}</span></td><td class="n">${q(x.q)}</td><td class="n"><bdi dir="ltr">${pc(x).toFixed(pc(x)<1?2:1)}%</bdi></td></tr>`;
+  const sec=['b','f','g'].map(k=>{const v=L.filter(x=>x.s===k).reduce((s,x)=>s+x.a,0)/T*100;return `<span class="tag" style="border-color:${C[k]}">${S[k]} <b><bdi dir="ltr">${v.toFixed(1)}%</bdi></b></span>`}).join(' ');
+  const low=L.filter(x=>pc(x)<0.1);
+  return `<div class="card"><h2>🛒 الأصناف من الكاشير</h2>
+  <div class="note" style="margin-bottom:8px">من تقرير الكاشير (Catalogak) من ${dd(P.from)} لحد ${dd(P.to)} · ${L.length} صنف اتباع · نسب بس، الكمية = عدد اللي اتباع</div>
+  <div style="margin-bottom:10px">${sec}</div>
+  <h3 style="margin:8px 0">🔝 الأعلى مبيعًا</h3><div class="note">أول 10 أصناف بيجيبوا <b><bdi dir="ltr">${top10.toFixed(0)}%</bdi></b> من مبيعات الكاشير</div>
+  <table><thead><tr><th>#</th><th>الصنف</th><th class="n">الكمية</th><th class="n">من المبيعات</th></tr></thead><tbody>${L.slice(0,10).map(row).join('')}</tbody></table>
+  <h3 style="margin:14px 0 8px">🔻 الأقل مبيعًا</h3><div class="note">${low.length} صنف كل واحد فيهم أقل من 0.1% من المبيعات — مرشحين نوقفهم أو نغيّر عرضهم</div>
+  <table><thead><tr><th>#</th><th>الصنف</th><th class="n">الكمية</th><th class="n">من المبيعات</th></tr></thead><tbody>${L.slice(-10).reverse().map((x,i)=>row(x,L.length-1-i)).join('')}</tbody></table>
+  <button class="iconbtn" type="button" id="pos_all" style="margin-top:10px">${POS_ALL?'▴ اخفي باقي الأصناف':'▾ اعرض كل الأصناف ('+L.length+')'}</button>
+  ${POS_ALL?`<table style="margin-top:8px"><thead><tr><th>#</th><th>الصنف</th><th class="n">الكمية</th><th class="n">من المبيعات</th></tr></thead><tbody>${L.map(row).join('')}</tbody></table>`:''}
+  </div>`}
 /* ================= INVOICES ================= */
 const BUY_CATS=['مصاريف بقالة','مصاريف بلدي','مصاريف معجنات','تغليف ومستلزمات','شراء معدات'];
 let INV_M=null,INV_OPEN=null;
