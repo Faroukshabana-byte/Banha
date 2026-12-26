@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798281347'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798296029'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -685,27 +685,20 @@ function viewGrowth(){
   const row=(name,v,g,unit)=>`<tr><td>${name}</td><td class="n">${gChip(v,g)}</td><td class="n note"><bdi dir="ltr">${g==null?'—':(unit==='share'?g+'%':'+'+g+'%')}</bdi></td></tr>`;
   const days=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
   const W=(cur||base).wd,avgW=(cur||base).avg;
+  const wdv=days.map((d,i)=>({d,v:W[i]==null?null:pc(W[i],avgW)})).filter(x=>x.v!=null).sort((x,y)=>y.v-x.v);
   return `<div class="card"><h2>📈 تطوير المبيعات</h2>
-  <div class="note" style="margin-bottom:10px">كل حاجة هنا <b>نسب</b> مش مبالغ. المقارنة بشهر ديسمبر 2026 (بداية الخطة). الأخضر = وصلنا للهدف · البرتقالي = زيادة لسه تحت الهدف · الأحمر = نقص.</div>
-  <h3 style="margin:8px 0">آخر 7 أيام مقارنة بالـ 7 اللي قبلهم</h3>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
-   <div class="card" style="flex:1;min-width:140px;margin:0;text-align:center"><div class="note">متوسط البيع في اليوم</div>${gChip(L&&P?pc(L.avg,P.avg):null,0)}</div>
-   <div class="card" style="flex:1;min-width:140px;margin:0;text-align:center"><div class="note">التطبيقات من المبيعات</div><b style="font-size:18px">${L?L.apps.toFixed(1)+'%':'—'}</b><div class="note">قبلها ${P?P.apps.toFixed(1)+'%':'—'}</div></div>
+   <div class="card" style="flex:1;min-width:140px;margin:0;text-align:center"><div class="note">البيع آخر 7 أيام<br>مقارنة بالأسبوع اللي قبله</div>${gChip(L&&P?pc(L.avg,P.avg):null,0)}</div>
+   <div class="card" style="flex:1;min-width:140px;margin:0;text-align:center"><div class="note">التطبيقات (كيتا وطلبات)<br>من المبيعات</div><b style="font-size:18px"><bdi dir="ltr">${L?L.apps.toFixed(1)+'%':'—'}</bdi></b></div>
   </div>
-  <h3 style="margin:8px 0">${isBase?'ديسمبر هو الأساس — المقارنة هتبدأ من يناير':monthName(MONTH)+' مقارنة بديسمبر'}</h3>
-  ${isBase?'':`<table><thead><tr><th>المقياس</th><th class="n">التغيير</th><th class="n">${goal.label}</th></tr></thead><tbody>
+  ${wdv.length?`<div style="font-size:14px;margin-bottom:6px">أقوى يوم: <b style="color:#1a7f37">${wdv[0].d} ${pTxt(wdv[0].v)}</b> · أضعف يوم: <b style="color:#b42318">${wdv.at(-1).d} ${pTxt(wdv.at(-1).v)}</b></div>`:''}
+  ${isBase?'':`<h3 style="margin:12px 0 8px">${monthName(MONTH)} مقارنة بديسمبر</h3><table><thead><tr><th>المقياس</th><th class="n">التغيير</th><th class="n">${goal.label}</th></tr></thead><tbody>
    ${row('متوسط البيع في اليوم',cur?pc(cur.avg,base.avg):null,goal.avg)}
    ${row('يوم التلات',cur&&cur.tue!=null&&base.tue?pc(cur.tue,base.tue):null,goal.tue)}
    ${row('المعجنات في اليوم',cur?pc(cur.fino,base.fino):null,goal.fino)}
-   <tr><td>التطبيقات من المبيعات</td><td class="n">${cur?`<b style="color:${cur.apps>=goal.apps?'#1a7f37':cur.apps>=base.apps?'#b26b00':'#b42318'};font-size:18px"><bdi dir="ltr">${cur.apps.toFixed(1)}%</bdi></b> <span class="note">(كان <bdi dir="ltr">${base.apps.toFixed(1)}%</bdi>)</span>`:'—'}</td><td class="n note"><bdi dir="ltr">${goal.apps}%</bdi></td></tr>
+   <tr><td>التطبيقات من المبيعات</td><td class="n">${cur?`<b style="color:${cur.apps>=goal.apps?'#1a7f37':cur.apps>=base.apps?'#b26b00':'#b42318'};font-size:18px"><bdi dir="ltr">${cur.apps.toFixed(1)}%</bdi></b>`:'—'}</td><td class="n note"><bdi dir="ltr">${goal.apps}%</bdi></td></tr>
   </tbody></table>`}
-  <h3 style="margin:14px 0 8px">أيام الأسبوع (مقارنة بمتوسط الشهر)</h3>
-  ${days.map((d,i)=>{const v=W[i]==null?null:pc(W[i],avgW);const w=v==null?0:Math.min(100,Math.abs(v)*2.5);return `<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><div style="width:58px;font-size:13px">${d}</div><div style="flex:1;display:flex;height:16px"><div style="flex:1;display:flex;justify-content:flex-end">${v!=null&&v<0?`<div style="width:${w}%;background:#e8a29a;border-radius:4px 0 0 4px"></div>`:''}</div><div style="width:2px;background:#ccc"></div><div style="flex:1">${v!=null&&v>=0?`<div style="width:${w}%;height:100%;background:#8cc59a;border-radius:0 4px 4px 0"></div>`:''}</div></div><div style="width:56px;font-size:12px;text-align:left">${pTxt(v)}</div></div>`}).join('')}
-  <h3 style="margin:14px 0 8px">نصيب كل قسم من المبيعات</h3>
-  <table><thead><tr><th>القسم</th><th class="n">ديسمبر</th>${isBase?'':`<th class="n">${monthName(MONTH)}</th>`}</tr></thead><tbody>
-   ${[['البلدي','b'],['الفينو والمعجنات','f'],['البقالة','g']].map(([n,k])=>`<tr><td>${n}</td><td class="n">${base.sec?base.sec[k].toFixed(0)+'%':'—'}</td>${isBase?'':`<td class="n">${cur&&cur.sec?cur.sec[k].toFixed(0)+'%':'—'}</td>`}</tr>`).join('')}
-  </tbody></table>
-  <div class="note" style="margin-top:10px">الأرقام بتتحسب لوحدها من اليوميات. غيّر الشهر من فوق عشان تشوف أي شهر.</div></div>${posCard()}`}
+  </div>${posCard()}`}
 
 let POS_SEC='b';
 function posCard(){const P=(DB.settings||{}).pos;if(!P||!(P.items||[]).length)return '';
@@ -714,26 +707,26 @@ function posCard(){const P=(DB.settings||{}).pos;if(!P||!(P.items||[]).length)re
   const q=v=>Math.abs(v-Math.round(v))<0.05?Math.round(v):(+v).toFixed(1);
   const secTot=k=>P.items.filter(x=>x.s===k).reduce((s,x)=>s+num(x.a),0);
   const grpB=arr=>{const G={};arr.forEach(x=>{const n=x.n;let k,lab;
-    if(/درهم خبز|فلس خبز/.test(n)){k='loose';lab='عيش سايب بالدرهم (درهم، 2، 3، 4، 75 فلس، نص درهم)'}
-    else if(/حبه كامله|حبة كاملة/.test(n)){k='whole';lab='عيش حبة كاملة (كيس 10 حبات + نص كيس)'}
-    else if(/رده|ردة/.test(n)){k='bran';lab='ردة (كيلو + نص كيلو)'}
+    if(/درهم خبز|فلس خبز/.test(n)){k='loose';lab='عيش سايب بالدرهم'}
+    else if(/حبه كامله|حبة كاملة/.test(n)){k='whole';lab='عيش حبة كاملة'}
+    else if(/رده|ردة/.test(n)){k='bran';lab='ردة'}
     else{k=n;lab=n}
     const g=G[k]=G[k]||{n:lab,s:'b',a:0,q:0,parts:[]};g.a+=num(x.a);g.q+=num(x.q);g.parts.push(q(x.q)+' '+n.replace(/خبز|كيس/g,'').trim())});
     return Object.values(G).map(g=>g.parts.length>1?Object.assign(g,{qt:g.parts.join(' · ')}):g)};
   const L=(POS_SEC==='b'?grpB(P.items.filter(x=>x.s==='b')):P.items.filter(x=>x.s===POS_SEC)).sort((a,b)=>b.a-a.a),ST=secTot(POS_SEC),mx=L.length?L[0].a:1;
   const weak=POS_SEC==='b'?0:L.filter(x=>x.a/ST<0.01).length;
   return `<div class="card"><h2>🛒 إيه اللي بيتباع أكتر؟</h2>
-  <div class="note" style="margin-bottom:10px">من الكاشير، من ${dd(P.from)} لحد ${dd(P.to)}. اختار القسم، والأصناف مترتبة من الأكتر بيعًا للأقل. الرقم الصغير تحت كل صنف = عدد اللي اتباع منه.</div>
+  <div class="note" style="margin-bottom:10px">من الكاشير ${dd(P.from)} – ${dd(P.to)}</div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${['b','f','g'].map(k=>`<button type="button" data-possec="${k}" class="${k===POS_SEC?'btn':'iconbtn'}">${S[k]} <bdi dir="ltr">${(secTot(k)/T*100).toFixed(0)}%</bdi></button>`).join('')}</div>
-  <div class="note" style="margin-bottom:8px">${S[POS_SEC]}: ${L.length} صنف · النسبة جنب كل صنف = نصيبه من مبيعات القسم ده</div>
+  
   ${L.map((x,i)=>{const p=x.a/ST*100,w=Math.max(2,x.a/mx*100),weakX=POS_SEC!=='b'&&p<1;const col=i<3?'#2E7D5B':weakX?'#C0392B':'#B9770E';
    return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #f1e6d6">
     <div style="width:22px;text-align:center;font-weight:700;color:${col}">${i<3?['🥇','🥈','🥉'][i]:i+1}</div>
     <div style="flex:1;min-width:0"><div style="font-size:14px">${esc(x.n)}${weakX?' <span style="font-size:11px;color:#C0392B">· ضعيف</span>':''}</div>
-     <div style="display:flex;align-items:center;gap:6px;margin-top:3px"><div style="flex:1;background:#f4ece0;border-radius:4px;height:8px"><div style="width:${w}%;height:8px;border-radius:4px;background:${col}"></div></div><span class="note" style="white-space:nowrap">${x.qt?'':'اتباع '+q(x.q)}</span></div>${x.qt?`<div class="note" style="font-size:11px">${esc(x.qt)}</div>`:''}<div style="display:none"></div></div>
+     <div style="display:flex;align-items:center;gap:6px;margin-top:3px"><div style="flex:1;background:#f4ece0;border-radius:4px;height:8px"><div style="width:${w}%;height:8px;border-radius:4px;background:${col}"></div></div><span class="note" style="white-space:nowrap">${x.qt?'':'اتباع '+q(x.q)}</span></div><div style="display:none"></div></div>
     <div style="width:52px;text-align:left;font-weight:700;color:${col}"><bdi dir="ltr">${p<0.1?'&lt;0.1':p<1?p.toFixed(1):p.toFixed(0)}%</bdi></div></div>`}).join('')}
   ${weak?`<div class="note" style="margin-top:10px;color:#C0392B">🔻 ${weak} صنف "ضعيف" (أقل من 1% من مبيعات القسم) — دول مرشحين نوقفهم أو نغيّر طريقة عرضهم.</div>`:''}
-  <div class="note" style="margin-top:6px">أسماء الأصناف مكتوبة زي ما هي متسجلة على الكاشير.</div></div>`}
+  </div>`}
 /* ================= INVOICES ================= */
 const BUY_CATS=['مصاريف بقالة','مصاريف بلدي','مصاريف معجنات','تغليف ومستلزمات','شراء معدات'];
 let INV_M=null,INV_OPEN=null;
