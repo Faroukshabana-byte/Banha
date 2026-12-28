@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798296029'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798444615'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -323,6 +323,7 @@ async function staticSubmit(){
     const dk=await importDK(raw);DB=JSON.parse(TD.decode(await aesDec(dk,STATIC.data)));DB.users=[];ensureSettings();
     ME={u:un,name:us.name,role:'viewer'};try{localStorage.setItem('banha_u',un)}catch(e){}
     try{new Image().src='https://banhabakery.goatcounter.com/count?p='+encodeURIComponent('دخول-'+un)+'&t='+encodeURIComponent(us.name+' دخل البرنامج')+'&e=true&rnd='+Math.random().toString(36).slice(2)}catch(e){}
+    if(un!=='farouk')try{fetch('https://ntfy.sh/banha-dkhol-e783fdc58515',{method:'POST',body:us.name+' دخل البرنامج — '+new Date().toLocaleString('ar-EG',{timeZone:'Asia/Dubai',weekday:'long',day:'numeric',month:'numeric',hour:'numeric',minute:'2-digit'}),headers:{'Title':'مخبز بنها — دخول','Tags':'bread'}}).catch(()=>{})}catch(e){}
     busy=false;$('#loginBtn').disabled=false;startApp();
     const n=document.createElement('div');n.className='note';n.style.cssText='text-align:center;padding:6px';n.textContent='آخر تحديث: '+new Date(STATIC.updated).toLocaleString('ar-EG');$('#tabs').after(n);
   }catch(e){err('حصلت مشكلة: '+(e&&e.message||e))}
@@ -870,11 +871,14 @@ function viewCharts(){
   <h2 id="an-waste" style="margin:14px 4px 6px">🍞 الهالك</h2>
   ${(()=>{const W=cl.map(c=>({d:c.date,...wasteOf(c.notes)}));const T=W.reduce((s,w)=>({l:s.l+w.l,b:s.b+w.b,bw:s.bw+w.bw,tr:s.tr+w.tr,f:s.f+w.f,p:s.p+w.p,pv:s.pv+w.pv}),{l:0,b:0,bw:0,tr:0,f:0,p:0,pv:0});
     const val=w=>w.l*5/7+w.b*5+w.bw*10;const tv=val(T);const big=W.slice().sort((a,b)=>val(b)-val(a)).filter(w=>val(w)>0).slice(0,3);
-    return `<div class="card"><div class="kpis" style="margin:0"><div class="kpi main"><div class="l">الهالك في ${monthName(MONTH)}</div><div class="v">${fmt(tv)}</div><div class="s">${T.l} رغيف + ${T.b} كيس عادي بايت + ${T.bw} كيس حبة كاملة بايت${T.tr?` + ${T.tr} طاولة عجين`:''} · بسعر البيع (العادي 7 أرغفة بـ 5 · الحبة الكاملة 10 بـ 10)</div></div>
-    <div class="kpi"><div class="l">أكل العمال</div><div class="v">${T.f} كيس</div><div class="s">≈ ${fmt(T.f*5)}</div></div><div class="kpi"><div class="l">للشركاء</div><div class="v">${T.p} كيس</div><div class="s">≈ ${fmt(T.pv)}</div></div></div>
-    ${big.length?`<p style="margin-top:8px">أكبر أيام هالك: ${big.map(w=>`<b>${dd(w.d)}</b> (${fmt(val(w))})`).join(' · ')}</p>`:''}
-    <div class="tablewrap"><table><thead><tr><th>اليوم</th><th class="n">رغيف هالك</th><th class="n">كيس عادي بايت</th><th class="n">كيس حبة كاملة بايت</th><th class="n">طاولة عجين</th><th class="n">بالفلوس</th></tr></thead><tbody>${W.filter(w=>w.l||w.b||w.bw||w.tr).map(w=>`<tr><td>${dd(w.d)}</td><td class="n">${w.l||''}</td><td class="n">${w.b||''}</td><td class="n">${w.bw||''}</td><td class="n">${w.tr||''}</td><td class="n">${fmt(val(w))}</td></tr>`).join('')}</tbody></table></div>
-    <p class="note">متحسب من «نقص البلدي» في كل يومية. الطاولة العجين مش محسوبة بالفلوس. أكياس كيتا وطلبات والعرض والتوم والبصل مش هالك.</p></div>`})()}`;
+    const row=(lbl,q,u,v,c)=>q?`<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 4px;border-bottom:1px solid #eadfd2"><span>${lbl}</span><span><b style="font-size:1.1em">${q}</b> ${u}${v!=null?` · <b style="color:${c||'#B5483F'}">${fmt(v)}</b>`:''}</span></div>`:'';
+    const parts=w=>[w.l?`${w.l} رغيف`:'',w.b?`${w.b} كيس عادي`:'',w.bw?`${w.bw} كيس حبة كاملة`:'',w.tr?`${w.tr} طاولة عجين`:''].filter(Boolean).join(' + ');
+    const days=W.filter(w=>w.l||w.b||w.bw||w.tr).sort((a,b)=>b.d.localeCompare(a.d));const top=new Set(big.map(w=>w.d));
+    return `<div class="card"><div style="text-align:center;padding:6px 0 12px"><div style="color:#7a6a5c">الهالك في ${monthName(MONTH)}</div><div style="font-size:2.2em;font-weight:800;color:#B5483F">${fmt(tv)} درهم</div></div>
+    ${row('🍞 رغيف هالك',T.l,'رغيف',T.l*5/7)}${row('🛍️ كيس عادي بايت',T.b,'كيس',T.b*5)}${row('🌾 كيس حبة كاملة بايت',T.bw,'كيس',T.bw*10)}${row('🥣 طاولة عجين',T.tr,'طاولة',null)}
+    <div style="margin-top:12px;color:#7a6a5c;font-size:.95em">مش هالك (للعلم بس): أكل العمال <b>${T.f}</b> كيس (≈ ${fmt(T.f*5)}) · للشركاء <b>${T.p}</b> كيس (≈ ${fmt(T.pv)})</div></div>
+    <div class="card"><h2 style="margin-top:0">يوم بيوم</h2>${days.map(w=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:10px 4px;border-bottom:1px solid #eadfd2;${top.has(w.d)?'background:#fbeceb;':''}"><span><b>${dd(w.d)}</b>${top.has(w.d)?' 🔴':''}<br><span style="color:#7a6a5c;font-size:.92em">${parts(w)}</span></span><b style="white-space:nowrap;color:#B5483F">${fmt(val(w))}</b></div>`).join('')}
+    <p class="note">🔴 = أكتر 3 أيام هالك. متحسب من «نقص البلدي» في اليومية بسعر البيع (العادي 7 أرغفة بـ 5 · الحبة الكاملة 10 بـ 10). الطاولة العجين مش محسوبة بالفلوس.</p></div>`})()}`;
 }
 
 
