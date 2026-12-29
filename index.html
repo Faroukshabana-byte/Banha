@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798530821'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798530908'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -561,13 +561,14 @@ function viewSummary(){
     <div class="kpi main"><div class="l">🏦 الحساب البنكي دلوقتي</div><div class="v">${m.bank?fmt(m.bank.now):'—'}</div><div class="s">${m.bank?`آخر كشف ${dd(m.bank.date)}${stmtTime()?' الساعة '+stmtTime():''}: ${fmt(m.bank.base)} − ${m.bank.n} مصروف بنك بعده ${fmt(m.bank.out)}${m.bank.visa>0?`<br>+ فيزا جاية في الطريق ≈ ${fmt(m.bank.visa)} (${m.bank.visaDays}) ← يبقى ≈ <b>${fmt(m.bank.now+m.bank.visa)}</b>`:''}`:'حط رصيد آخر كشف من الإعدادات'}</div></div>
     <div class="kpi main"><div class="l">💵 الخزنة دلوقتي</div><div class="v">${m.safe?fmt(m.safe.now):'—'}</div><div class="s">${m.safe?`آخر يومية ${dd(m.safe.date)}: ${fmt(m.safe.base)}${m.safe.out?` − مصاريف كاش بعدها ${fmt(m.safe.out)}`:''}<br>كاش النهارده بيتضاف مع اليومية`:''}</div></div>
   </div>`})()}
-  <div class="kpis">
-    <div class="kpi"><div class="l">إجمالي الدخل</div><div class="v">${fmt(c.income)}</div><div class="s">مبيعات ${fmt(c.sales)} + دخل تاني ${fmt(c.extra)}</div></div>
-    <div class="kpi"><div class="l">المصروفات (من غير الشركاء)</div><div class="v">${fmt(c.opExp)}</div><div class="s">${c.ex.length} مصروف متسجل</div></div>
-    ${(()=>{const S=DB.settings||{};const salT=(S.salaries||[]).reduce((x,w)=>x+num(salaryFor(w,MONTH).s),0);const salLeft=Math.max(0,salT-num(c.advances));const fix=num(c.rent)+num(c.housing);const eq=num(c.byCat['شراء معدات']||0);const net=c.profit-salLeft-fix;
-    return `<div class="kpi main"><div class="l">ربح الشغل</div><div class="v">${fmt(c.profit)}</div><div class="s">الدخل − المصروفات المسجلة</div>
-    <div style="margin-top:8px;border-top:1px solid rgba(255,255,255,.25);padding-top:8px;font-size:.92em;line-height:1.9;color:#FBEBD9">− باقي المرتبات (لسه متصرفتش) <b>${fmt(salLeft)}</b><br>− الإيجار والسكن (نصيب الشهر) <b>${fmt(fix)}</b><br>= <b style="font-size:1.25em">الربح التقريبي ${fmt(net)}</b>${eq?`<br><span style="opacity:.85">منها معدات ${fmt(eq)} (غاز وفريزر وميزان) — بتعيش سنين، فالربح الفعلي للشهر أعلى بالقيمة دي</span>`:''}<br><span style="opacity:.85">النهائي بعد جرد البضاعة آخر الشهر</span></div></div>`})()}
-  </div>
+  ${(()=>{const S=DB.settings||{};const salT=(S.salaries||[]).reduce((x,w)=>x+num(salaryFor(w,MONTH).s),0);const salLeft=Math.max(0,salT-num(c.advances));const fix=num(c.rent)+num(c.housing);const eq=num(c.byCat['شراء معدات']||0);const net=c.profit-salLeft-fix;
+    const row=(n,t,sub,v,col,big)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 6px;border-bottom:1px solid #eadfd2${big?';background:#5C2E1A;color:#fff;border-radius:12px;border:0;margin-top:8px;padding:14px 12px':''}"><div><b style="font-size:${big?'1.15em':'1.02em'}">${n} ${t}</b>${sub?`<div style="font-size:.86em;opacity:.75;margin-top:2px">${sub}</div>`:''}</div><b style="white-space:nowrap;font-size:${big?'1.5em':'1.15em'};color:${big?'#FBD59C':col}">${v}</b></div>`;
+    return `<div class="card"><h2 style="margin-top:0">💰 حسبة ${monthName(MONTH)} — كسبنا كام؟</h2>
+    ${row('1️⃣','اللي دخل','مبيعات '+c.days+' يوم (كاش + فيزا + تطبيقات) + أي دخل تاني',fmt(c.income),'#2E7D4F')}
+    ${row('2️⃣','اللي اتصرف','كل المصروفات المسجلة (بضاعة وخامات وسلف ونثريات…) — من غير سحب الشركاء','− '+fmt(c.opExp),'#B5483F')}
+    ${row('3️⃣','اللي لسه هيتصرف','باقي المرتبات آخر الشهر '+fmt(salLeft)+' + الإيجار والسكن '+fmt(fix),'− '+fmt(salLeft+fix),'#B5483F')}
+    ${row('=','المكسب التقريبي للشهر','ده اللي بيتقسم على الشركاء التلاتة — تلت كل واحد ≈ '+fmt(net/3),fmt(net),'',1)}
+    <div style="margin-top:10px;font-size:.9em;color:#7a6a5c;line-height:1.8">ℹ️ ليه «تقريبي»؟<br>• البقالة اللي على الرف لسه ما اتباعتش — الجرد آخر الشهر بيظبط الرقم.${eq?`<br>• فيه معدات اتشرت بـ ${fmt(eq)} (غاز وفريزر وميزان) — دي بتعيش سنين، فالمكسب الحقيقي أعلى بالقيمة دي.`:''}</div></div>`})()}
   ${(()=>{const S=DB.settings||{},L=(S.salaries||[]);const adv=DB.expenses.filter(e=>monthOf(e.date)===MONTH&&e.cat==='سلف رواتب');
     const dimM=new Date(+MONTH.slice(0,4),+MONTH.slice(5,7),0).getDate();const by=L.map(w=>{const mine=adv.filter(e=>normAr(e.desc||'').includes(normAr(w.name)));const sf=salaryFor(w,MONTH);let s=sf.s;return {n:w.name,note:sf.note||'',full:num(w.salary),adv:mine.slice().sort(byDate),s,a:mine.reduce((x,e)=>x+num(e.amount),0),k:mine.length}});
     const other=adv.filter(e=>!L.some(w=>normAr(e.desc||'').includes(normAr(w.name))));
