@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798530908'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798532373'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -568,7 +568,7 @@ function viewSummary(){
     ${row('2️⃣','اللي اتصرف','كل المصروفات المسجلة (بضاعة وخامات وسلف ونثريات…) — من غير سحب الشركاء','− '+fmt(c.opExp),'#B5483F')}
     ${row('3️⃣','اللي لسه هيتصرف','باقي المرتبات آخر الشهر '+fmt(salLeft)+' + الإيجار والسكن '+fmt(fix),'− '+fmt(salLeft+fix),'#B5483F')}
     ${row('=','المكسب التقريبي للشهر','ده اللي بيتقسم على الشركاء التلاتة — تلت كل واحد ≈ '+fmt(net/3),fmt(net),'',1)}
-    <div style="margin-top:10px;font-size:.9em;color:#7a6a5c;line-height:1.8">ℹ️ ليه «تقريبي»؟<br>• البقالة اللي على الرف لسه ما اتباعتش — الجرد آخر الشهر بيظبط الرقم.${eq?`<br>• فيه معدات اتشرت بـ ${fmt(eq)} (غاز وفريزر وميزان) — دي بتعيش سنين، فالمكسب الحقيقي أعلى بالقيمة دي.`:''}</div></div>`})()}
+    <div style="margin-top:10px;font-size:.9em;color:#7a6a5c;line-height:1.8">ℹ️ ليه «تقريبي»؟<br>• البقالة اللي على الرف لسه ما اتباعتش — الجرد آخر الشهر بيظبط الرقم.${eq?`<br>• المعدات اللي اتشرت (${fmt(eq)}: غاز وفريزر وميزان) مش داخلة في «اللي اتصرف» — دي حاجات بتعيش سنين.`:''}</div></div>`})()}
   ${(()=>{const S=DB.settings||{},L=(S.salaries||[]);const adv=DB.expenses.filter(e=>monthOf(e.date)===MONTH&&e.cat==='سلف رواتب');
     const dimM=new Date(+MONTH.slice(0,4),+MONTH.slice(5,7),0).getDate();const by=L.map(w=>{const mine=adv.filter(e=>normAr(e.desc||'').includes(normAr(w.name)));const sf=salaryFor(w,MONTH);let s=sf.s;return {n:w.name,note:sf.note||'',full:num(w.salary),adv:mine.slice().sort(byDate),s,a:mine.reduce((x,e)=>x+num(e.amount),0),k:mine.length}});
     const other=adv.filter(e=>!L.some(w=>normAr(e.desc||'').includes(normAr(w.name))));
