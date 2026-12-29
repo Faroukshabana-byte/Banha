@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798532373'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798532513'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -600,9 +600,15 @@ function viewSummary(){
 
     </ul></div>`})()}
   <div class="split">
-   <div class="card"><h2>المصروفات حسب النوع</h2><div class="tablewrap"><table><thead><tr><th>النوع</th><th class="n">المبلغ</th><th></th></tr></thead><tbody>
-    ${catRows.map(([k,v])=>`<tr><td>${esc(k)}${NON_OP.includes(k)?' <span class="tag">مش تشغيل</span>':''}</td><td class="n">${fmt(v)}</td><td>${NON_OP.includes(k)?'':`<div class="bar"><i style="width:${Math.round(v/maxCat*100)}%"></i></div>`}</td></tr>`).join('')}
-   </tbody></table></div></div>
+   ${(()=>{const G=[['🧺','خامات وبضاعة','دقيق وبقالة وتغليف — بتزيد وتقل مع البيع',['مصاريف بلدي','مصاريف معجنات','مصاريف بقالة','مصاريف العرض','تغليف ومستلزمات','موردين'],'#B85C38'],
+      ['🏠','مصاريف ثابتة وتشغيل','مرتبات وإيجار وكهرباء ونثريات — كل شهر مهما بعنا',null,'#5C2E1A'],
+      ['🔧','معدات','حاجات بتعيش سنين — مش داخلة في «اللي اتصرف»',['شراء معدات'],'#7a6a5c'],
+      ['👥','مش مصروف','سحب الشركاء وفلوس رجعت',['مسحوبات الشركاء','نسب','مبالغ مستردة'],'#999']];
+      const used=new Set(G.filter(g=>g[3]).flatMap(g=>g[3]));G[1][3]=Object.keys(c.byCat).filter(k=>!used.has(k));
+      return `<div class="card"><h2>المصروفات في 3 مجموعات</h2>${G.map(([ic,t,sub,cats,col])=>{const rows=cats.map(k=>[k,num(c.byCat[k]||0)]).filter(r=>r[1]>0).sort((x,y)=>y[1]-x[1]);const tot=rows.reduce((x,r)=>x+r[1],0);if(!tot)return '';
+        return `<details style="border:1px solid #eadfd2;border-radius:12px;margin:8px 0;padding:10px 12px;border-inline-start:5px solid ${col}"><summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;list-style:none"><span><b style="font-size:1.08em">${ic} ${t}</b><br><span style="font-size:.85em;color:#7a6a5c">${sub}</span></span><b style="font-size:1.2em;white-space:nowrap">${fmt(tot)}</b></summary>
+        <div style="margin-top:8px">${rows.map(([k,v])=>`<div style="display:flex;justify-content:space-between;padding:6px 4px;border-top:1px dashed #eadfd2"><span>${esc(k)}</span><span>${fmt(v)}</span></div>`).join('')}</div></details>`}).join('')}
+      <p class="note">دوس على أي مجموعة عشان تشوف تفاصيلها. «اللي اتصرف» في حسبة الشهر = المجموعة الأولى + التانية.</p></div>`})()}
    <div class="card"><h2>المبيعات يوم بيوم</h2><div class="tablewrap"><table><thead><tr><th>اليوم</th><th class="n">المبيعات</th><th class="n">الفرق عن امبارح</th><th class="n">الخزنة</th><th>مطابقة الخزنة</th></tr></thead><tbody>${daily||'<tr><td colspan="5" class="note">مفيش تقفيلات في الشهر ده</td></tr>'}</tbody></table></div></div>
   </div>
 `;
