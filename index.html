@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798444615'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798530821'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -564,7 +564,9 @@ function viewSummary(){
   <div class="kpis">
     <div class="kpi"><div class="l">إجمالي الدخل</div><div class="v">${fmt(c.income)}</div><div class="s">مبيعات ${fmt(c.sales)} + دخل تاني ${fmt(c.extra)}</div></div>
     <div class="kpi"><div class="l">المصروفات (من غير الشركاء)</div><div class="v">${fmt(c.opExp)}</div><div class="s">${c.ex.length} مصروف متسجل</div></div>
-    <div class="kpi main"><div class="l">ربح الشغل</div><div class="v">${fmt(c.profit)}</div><div class="s">الدخل − المصروفات</div></div>
+    ${(()=>{const S=DB.settings||{};const salT=(S.salaries||[]).reduce((x,w)=>x+num(salaryFor(w,MONTH).s),0);const salLeft=Math.max(0,salT-num(c.advances));const fix=num(c.rent)+num(c.housing);const eq=num(c.byCat['شراء معدات']||0);const net=c.profit-salLeft-fix;
+    return `<div class="kpi main"><div class="l">ربح الشغل</div><div class="v">${fmt(c.profit)}</div><div class="s">الدخل − المصروفات المسجلة</div>
+    <div style="margin-top:8px;border-top:1px solid rgba(255,255,255,.25);padding-top:8px;font-size:.92em;line-height:1.9;color:#FBEBD9">− باقي المرتبات (لسه متصرفتش) <b>${fmt(salLeft)}</b><br>− الإيجار والسكن (نصيب الشهر) <b>${fmt(fix)}</b><br>= <b style="font-size:1.25em">الربح التقريبي ${fmt(net)}</b>${eq?`<br><span style="opacity:.85">منها معدات ${fmt(eq)} (غاز وفريزر وميزان) — بتعيش سنين، فالربح الفعلي للشهر أعلى بالقيمة دي</span>`:''}<br><span style="opacity:.85">النهائي بعد جرد البضاعة آخر الشهر</span></div></div>`})()}
   </div>
   ${(()=>{const S=DB.settings||{},L=(S.salaries||[]);const adv=DB.expenses.filter(e=>monthOf(e.date)===MONTH&&e.cat==='سلف رواتب');
     const dimM=new Date(+MONTH.slice(0,4),+MONTH.slice(5,7),0).getDate();const by=L.map(w=>{const mine=adv.filter(e=>normAr(e.desc||'').includes(normAr(w.name)));const sf=salaryFor(w,MONTH);let s=sf.s;return {n:w.name,note:sf.note||'',full:num(w.salary),adv:mine.slice().sort(byDate),s,a:mine.reduce((x,e)=>x+num(e.amount),0),k:mine.length}});
