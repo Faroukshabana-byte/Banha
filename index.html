@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798563617'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798605474'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -570,7 +570,7 @@ function viewSummary(){
     ${(()=>{const P=(S.partners||[]),rs=P.map(p=>[p,partnerTaken(MONTH,p)]),tot=rs.reduce((x,r)=>x+r[1],0);const lastD=DB.closings.filter(x=>monthOf(x.date)===MONTH).map(x=>x.date).sort().pop();
       return row('=','صافي الربح (المكسب)','بعد كل المصاريف والرواتب والإيجار — <b>وقبل سحب الشركاء</b>',fmt(net),'#2E7D4F')
       +row('−','الشركاء سحبوا منه',rs.map(r=>esc(r[0])+' '+fmt(r[1])).join(' · '),'− '+fmt(tot),'#B5483F')
-      +row('=','الباقي من المكسب','لسه ما اتقسمش على الشركاء',fmt(net-tot),'',1)
+      +(new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Dubai'}))>new Date(+MONTH.slice(0,4),+MONTH.slice(5,7),1)?row('=','الباقي من المكسب','لسه ما اتقسمش على الشركاء',fmt(net-tot),'',1):`<div style="margin-top:8px;padding:14px 12px;border-radius:12px;background:#F3ECE3;color:#5C2E1A;font-weight:700;text-align:center">🔒 الباقي من المكسب هيظهر بعد قفل الشهر</div>`)
       +`<div style="margin-top:10px;font-size:.9em;color:#7a6a5c;line-height:1.8">📅 محسوب لحد يومية ${lastD?dd(lastD):'—'} — كل يومية جديدة بتزوّده<br>📦 من غير جرد البضاعة — الرقم النهائي بعد جرد آخر الشهر</div>`})()}
     </div>`})()}
   ${(()=>{const S=DB.settings||{},L=(S.salaries||[]);const adv=DB.expenses.filter(e=>monthOf(e.date)===MONTH&&e.cat==='سلف رواتب');const bon=DB.expenses.filter(e=>monthOf(e.date)===MONTH&&e.cat==='مكافآت (بونص)');
