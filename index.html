@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>window.BANHA_SITE=1;window.SITE_V='1798605474'</script>
+<script>window.BANHA_SITE=1;window.SITE_V='1798660239'</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -731,14 +731,14 @@ function posCard(){const P=(DB.settings||{}).pos;if(!P||!(P.items||[]).length)re
   const weak=POS_SEC==='b'?0:L.filter(x=>x.a/ST<0.01).length;
   return `<div class="card"><h2>🛒 إيه اللي بيتباع أكتر؟</h2>
   <div class="note" style="margin-bottom:10px">من الكاشير ${dd(P.from)} – ${dd(P.to)}</div>
-  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${['b','f','g'].map(k=>`<button type="button" data-possec="${k}" class="${k===POS_SEC?'btn':'iconbtn'}">${S[k]} <bdi dir="ltr">${(secTot(k)/T*100).toFixed(0)}%</bdi></button>`).join('')}</div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${['b','f','g'].map(k=>`<button type="button" data-possec="${k}" class="${k===POS_SEC?'btn':'iconbtn'}">${S[k]} <bdi dir="ltr">${(secTot(k)/T*100).toFixed(0)}%</bdi> · <bdi dir="ltr">${f0(secTot(k))}</bdi></button>`).join('')}</div>
   
   ${L.map((x,i)=>{const p=x.a/ST*100,w=Math.max(2,x.a/mx*100),weakX=POS_SEC!=='b'&&p<1;const col=i<3?'#2E7D5B':weakX?'#C0392B':'#B9770E';
    return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #f1e6d6">
     <div style="width:22px;text-align:center;font-weight:700;color:${col}">${i<3?['🥇','🥈','🥉'][i]:i+1}</div>
     <div style="flex:1;min-width:0"><div style="font-size:14px">${esc(x.n)}${weakX?' <span style="font-size:11px;color:#C0392B">· ضعيف</span>':''}</div>
      <div style="display:flex;align-items:center;gap:6px;margin-top:3px"><div style="flex:1;background:#f4ece0;border-radius:4px;height:8px"><div style="width:${w}%;height:8px;border-radius:4px;background:${col}"></div></div><span class="note" style="white-space:nowrap">${x.qt?'':'اتباع '+q(x.q)}</span></div><div style="display:none"></div></div>
-    <div style="width:52px;text-align:left;font-weight:700;color:${col}"><bdi dir="ltr">${p<0.1?'&lt;0.1':p<1?p.toFixed(1):p.toFixed(0)}%</bdi></div></div>`}).join('')}
+    <div style="width:74px;text-align:left;font-weight:700;color:${col}"><bdi dir="ltr">${p<0.1?'&lt;0.1':p<1?p.toFixed(1):p.toFixed(0)}%</bdi><div style="font-size:12px;font-weight:600;color:#5C2E1A;margin-top:2px"><bdi dir="ltr">${fmt(x.a)}</bdi></div></div></div>`}).join('')}
   ${weak?`<div class="note" style="margin-top:10px;color:#C0392B">🔻 ${weak} صنف "ضعيف" (أقل من 1% من مبيعات القسم) — دول مرشحين نوقفهم أو نغيّر طريقة عرضهم.</div>`:''}
   </div>`}
 /* ================= INVOICES ================= */
